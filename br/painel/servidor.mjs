@@ -8,12 +8,14 @@
 
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CAMINHOS, RAIZ, carregarConfig } from '../config.mjs';
 import { lerStore, parseTracker, atualizarStatus, anexarTracker, STATUS, localTexto } from '../tracker.mjs';
 import { executarVarredura, carregarCvs, dataLocal } from '../varredura.mjs';
 import { isMainModule } from '../../lib/is-main-module.mjs';
+import { prepararCandidatura, gravarKit } from '../candidatura.mjs';
+import { gerarPerfilGupy, lerCvsBase } from '../perfil-gupy.mjs';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const PUBLICO = join(AQUI, 'public');
@@ -82,6 +84,7 @@ export function montarDados({ caminhos = CAMINHOS, cfg }) {
     geradoEm: new Date().toISOString(),
     ultimaVarredura: ultima,
     destaque: Number(cfg.nota?.destaque ?? 80),
+    perfilUrl: /^https:\/\/[a-z0-9-]+\.gupy\.io\//.test(cfg.gupy?.perfil_url || '') ? cfg.gupy.perfil_url : null,
     trackerMinima: Number(cfg.nota?.tracker_minima ?? 60),
     status: STATUS,
     frentes: Object.entries(cfg.frentes).map(([id, f]) => ({ id, nome: f.nome, cv: f.cv, pesos: f.pesos })),
@@ -154,6 +157,7 @@ export function criarPainel({
   caminhos = CAMINHOS,
   obterConfig = () => carregarConfig(),
   obterCvs = (cfg) => carregarCvs(cfg),
+  obterCvsBase = (cfg) => lerCvsBase(cfg),
   varrer = executarVarredura,
 } = {}) {
   let varrendo = false;
@@ -181,6 +185,26 @@ export function criarPainel({
       if (req.method === 'GET' && url.pathname === '/api/dados') {
         const { cfg } = obterConfig();
         enviarJson(res, 200, montarDados({ caminhos, cfg }));
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/api/candidatura') {
+        const chave = url.searchParams.get('chave') || '';
+        const e = lerStore(caminhos.vagas).vagas[chave];
+        if (!e || e.status !== 'avaliada') throw new ErroHttp(404, `vaga ${chave} não encontrada`);
+        const { cfg } = obterConfig();
+        const cvs = obterCvs(cfg);
+        const kit = prepararCandidatura({ vaga: e.vaga, aval: e.aval, cvMd: cvs[e.aval.cv], cfg });
+        const arq = gravarKit(caminhos.dados ?? dirname(caminhos.vagas), kit);
+        enviarJson(res, 200, { ...kit, arquivo: relative(RAIZ, arq).replace(/\\/g, '/') });
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/api/perfil-gupy') {
+        const { cfg } = obterConfig();
+        const cvs = obterCvsBase(cfg);
+        if (!cvs.length) throw new ErroHttp(404, 'nenhum CV base encontrado (cv-geral.md / cv-agro.md)');
+        enviarJson(res, 200, gerarPerfilGupy(cvs));
         return;
       }
 

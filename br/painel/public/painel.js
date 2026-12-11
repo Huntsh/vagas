@@ -13,6 +13,8 @@ const estado = {
   filtros: { frente: 'todas', notaMin: 0, status: null, busca: '', ordem: 'nota' },
   aberta: null,
   focoAnterior: null,
+  modalAberto: false,
+  focoAntesModal: null,
   varrendo: false,
 };
 
@@ -357,7 +359,10 @@ function abrirDetalhe(chave, origem) {
         estado.dados.status.map((st) => h('button', {
           type: 'button', 'aria-pressed': String(v.status === st), onclick: () => mudarStatus(v.chave, st),
         }, st)))),
-    h('a', { class: 'btn-link', href: v.url, target: '_blank', rel: 'noopener noreferrer' }, 'Abrir vaga na Gupy ↗'),
+    h('div', { class: 'acoes-detalhe' },
+      h('button', { class: 'btn-primario', type: 'button', onclick: (ev) => abrirCandidatura(v.chave, ev.currentTarget) },
+        h('span', { 'aria-hidden': 'true' }, '◆'), ' Preparar candidatura'),
+      h('a', { class: 'btn-link', href: v.url, target: '_blank', rel: 'noopener noreferrer' }, 'Abrir vaga na Gupy ↗')),
   ].filter(Boolean));
   gaveta.hidden = false;
   $('#veu').hidden = false;
@@ -386,6 +391,121 @@ async function mudarStatus(chave, status) {
     btn?.focus();
   } catch (err) {
     toast(`Não foi possível mudar o status: ${err.message}`, true);
+  }
+}
+
+// ── Candidatura assistida e perfil Gupy ──────────────────────────────────
+
+/** Texto com os trechos [entre colchetes] destacados para preencher. */
+function textoComMarcas(texto) {
+  const partes = String(texto).split(/(\[[^\]]+\])/);
+  return partes.filter(Boolean).map((p) => (/^\[.*\]$/.test(p) ? h('mark', { class: 'preencher' }, p) : document.createTextNode(p)));
+}
+
+async function copiar(texto, botao) {
+  try {
+    await navigator.clipboard.writeText(texto);
+  } catch {
+    const area = h('textarea', {}, texto);
+    document.body.append(area);
+    area.select();
+    document.execCommand('copy');
+    area.remove();
+  }
+  if (botao) {
+    const antes = botao.textContent;
+    botao.classList.add('copiado');
+    botao.textContent = '✓ Copiado';
+    setTimeout(() => { botao.classList.remove('copiado'); botao.textContent = antes; }, 1600);
+  }
+  if (/\[[^\]]+\]/.test(texto)) toast('Copiado. Lembre de completar o trecho entre colchetes.');
+}
+
+function blocoCopiavel(rotulo, texto, dica) {
+  return h('div', { class: 'bloco' },
+    h('div', { class: 'bloco-topo' },
+      h('strong', {}, rotulo),
+      h('button', { class: 'btn-copiar', type: 'button', 'aria-label': `Copiar: ${rotulo}`, onclick: (ev) => copiar(texto, ev.currentTarget) }, '⧉ Copiar')),
+    h('div', { class: 'bloco-texto' }, textoComMarcas(texto)),
+    dica ? h('div', { class: 'bloco-dica' }, dica) : null);
+}
+
+function abrirModal({ titulo, sub, acoes = [], corpo = [] }, origem) {
+  if (!estado.modalAberto) estado.focoAntesModal = origem || document.activeElement;
+  estado.modalAberto = true;
+  const fechar = h('button', { class: 'btn-icone-so', type: 'button', 'aria-label': 'Fechar', onclick: fecharModal }, '✕');
+  $('#modal').replaceChildren(...[
+    h('div', { class: 'modal-cabeca' }, h('div', {}, h('h2', { id: 'modal-titulo' }, titulo), sub ? h('div', { class: 'sub' }, sub) : null), fechar),
+    acoes.length ? h('div', { class: 'modal-acoes' }, acoes) : null,
+    h('div', { class: 'modal-corpo' }, corpo),
+  ].filter(Boolean));
+  $('#modal').hidden = false;
+  $('#veu-modal').hidden = false;
+  fechar.focus();
+}
+
+function fecharModal() {
+  $('#modal').hidden = true;
+  $('#veu-modal').hidden = true;
+  estado.modalAberto = false;
+  if (estado.focoAntesModal?.isConnected) estado.focoAntesModal.focus();
+}
+
+async function abrirCandidatura(chave, origem) {
+  abrirModal({ titulo: 'Preparando candidatura…', corpo: [h('div', { class: 'carregando' }, 'montando o kit a partir do seu CV…')] }, origem);
+  try {
+    const kit = await (await api(`/api/candidatura?chave=${encodeURIComponent(chave)}`)).json();
+    const v = estado.dados.vagas.find((x) => x.chave === chave);
+    const tudo = kit.blocos.map((b) => `${b.rotulo}\n${b.texto}`).join('\n\n');
+    abrirModal({
+      titulo: `Candidatura: ${kit.titulo}`,
+      sub: `${kit.empresa} · nota ${kit.nota}% · CV base ${kit.cv} · salvo em ${kit.arquivo}`,
+      acoes: [
+        h('a', { class: 'btn-link', href: kit.url, target: '_blank', rel: 'noopener noreferrer' }, 'Abrir vaga na Gupy ↗'),
+        h('button', { class: 'btn-copiar', type: 'button', onclick: (ev) => copiar(tudo, ev.currentTarget) }, '⧉ Copiar tudo'),
+        v && v.status !== 'aplicada'
+          ? h('button', { class: 'btn-secundario', type: 'button', onclick: async () => { await mudarStatus(chave, 'aplicada'); fecharModal(); } }, '✓ Já me candidatei')
+          : null,
+      ].filter(Boolean),
+      corpo: [
+        h('div', { class: 'aviso-humano' }, h('span', { 'aria-hidden': 'true' }, '◆'),
+          'Nada é enviado automaticamente. Revise cada texto, complete o que está destacado, cole na Gupy e clique em Candidatar-se você mesmo.'),
+        h('div', { class: 'grupo-titulo' }, 'Respostas prontas para copiar'),
+        ...kit.blocos.map((b) => blocoCopiavel(b.rotulo, b.texto, b.dica)),
+        h('div', { class: 'grupo-titulo' }, 'Checklist'),
+        h('ul', { class: 'checklist' }, kit.checklist.map((c) => h('li', {}, h('label', {}, h('input', { type: 'checkbox' }), h('span', {}, c))))),
+      ],
+    });
+  } catch (err) {
+    fecharModal();
+    toast(`Não foi possível preparar: ${err.message}`, true);
+  }
+}
+
+async function abrirPerfil(origem) {
+  abrirModal({ titulo: 'Perfil Gupy', corpo: [h('div', { class: 'carregando' }, 'lendo cv-geral.md e cv-agro.md…')] }, origem);
+  try {
+    const perfil = await (await api('/api/perfil-gupy')).json();
+    abrirModal({
+      titulo: 'Perfil Gupy: texto para colar',
+      sub: 'Montado a partir dos seus CVs base. Atualize o perfil uma vez; ele vale para todas as empresas.',
+      acoes: estado.dados?.perfilUrl
+        ? [h('a', { class: 'btn-link', href: estado.dados.perfilUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Abrir meu perfil na Gupy ↗')]
+        : [],
+      corpo: [
+        h('div', { class: 'aviso-humano' }, h('span', { 'aria-hidden': 'true' }, '◆'),
+          'Cole campo por campo e confira antes de salvar. Tudo aqui vem dos seus CVs, nada foi inventado.'),
+        ...perfil.avisos.map((a) => blocoCopiavel('⚠ Confira', a)),
+        ...perfil.secoes.flatMap((sec) => [
+          h('div', { class: 'grupo-titulo' }, sec.titulo),
+          sec.dica ? h('div', { class: 'grupo-dica' }, sec.dica) : null,
+          ...sec.campos.map((c) => blocoCopiavel(c.rotulo, c.valor)),
+        ].filter(Boolean)),
+      ],
+    });
+  } catch (err) {
+    fecharModal();
+    toast(`Não foi possível gerar o perfil: ${err.message}`, true);
   }
 }
 
@@ -459,6 +579,8 @@ function lerFiltros() {
 
 function ligarEventos() {
   $('#btn-varredura').addEventListener('click', varrer);
+  $('#btn-perfil').addEventListener('click', (ev) => abrirPerfil(ev.currentTarget));
+  $('#veu-modal').addEventListener('click', fecharModal);
   $('#fechar-terminal').addEventListener('click', () => { $('#terminal').hidden = true; });
   $('#veu').addEventListener('click', fecharDetalhe);
   let redesenho;
@@ -478,12 +600,14 @@ function ligarEventos() {
   });
   $('#ordem').addEventListener('change', (e) => { estado.filtros.ordem = e.target.value; salvarFiltros(); renderLista(); });
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && estado.modalAberto) { e.preventDefault(); fecharModal(); return; }
     if (e.key === 'Escape' && estado.aberta) { e.preventDefault(); fecharDetalhe(); return; }
     const digitando = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
-    if (e.key === '/' && !digitando && !estado.aberta) { e.preventDefault(); $('#busca').focus(); }
+    if (e.key === '/' && !digitando && !estado.aberta && !estado.modalAberto) { e.preventDefault(); $('#busca').focus(); }
     // Mantém o foco dentro da gaveta aberta (Tab circular).
-    if (e.key === 'Tab' && estado.aberta) {
-      const focaveis = [...$('#detalhe').querySelectorAll('button, a[href]')];
+    if (e.key === 'Tab' && (estado.modalAberto || estado.aberta)) {
+      const caixa = estado.modalAberto ? $('#modal') : $('#detalhe');
+      const focaveis = [...caixa.querySelectorAll('button, a[href], input')];
       if (!focaveis.length) return;
       const [primeiro, ultimo] = [focaveis[0], focaveis[focaveis.length - 1]];
       if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }

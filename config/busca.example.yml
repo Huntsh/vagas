@@ -15,6 +15,10 @@ gupy:
   por_pagina: 100         # máximo aceito pela API
   max_paginas: 2          # por palavra-chave e por recorte (cidade/remoto)
   timeout_ms: 20000
+  # Link do seu perfil de candidato (botão "Perfil Gupy" do painel). A conta de
+  # candidato da Gupy é uma só: o caminho /candidates/profile em qualquer
+  # <empresa>.gupy.io leva ao mesmo perfil.
+  perfil_url: https://cresolcarreiras.gupy.io/candidates/profile
 
 localizacao:
   # Vagas presenciais e híbridas: só nestas cidades (busca com o filtro city da API).

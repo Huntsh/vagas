@@ -68,6 +68,25 @@ Os arquivos servidos vêm de uma lista fixa, e a página usa Content-Security-Po
 
 Mudar o status de uma vaga abaixo de 60% pelo painel faz ela entrar no tracker.
 
+### Candidatura assistida
+
+Na gaveta de cada vaga, o botão **Preparar candidatura** monta um kit com textos para copiar:
+
+- **Fale sobre você**: o perfil do CV base da vaga, as experiências mais ligadas a ela e a formação.
+- **Por que você quer esta vaga?**: um começo de resposta com um trecho [entre colchetes] para você completar com um motivo seu.
+- **Experiência com X?**: para cada competência que a vaga cita, responde "Sim" citando a frase do seu CV que prova isso (experiência ou curso).
+- **Lacunas**: o que a vaga pede e o seu CV não tem fica listado num bloco sem resposta pronta. Responda com honestidade.
+- CNH (só quando a vaga fala em CNH, veículo ou viagens), estudo atual e pretensão salarial (o sistema não sugere valor).
+- Um checklist e o link da vaga.
+
+O kit também é salvo em `data/candidaturas/<fonte>-<id>.md` (fora do git). **Nada é enviado**: o sistema não faz login na Gupy, não preenche formulário e não clica em nada. Você revisa, cola, clica em Candidatar-se e depois marca a vaga como "aplicada" (botão **Já me candidatei**).
+
+### Texto do perfil da Gupy
+
+O botão **Perfil Gupy**, no topo do painel, ou `npm run perfil-gupy` (que grava `data/perfil-gupy.md`) gera o conteúdo de cada campo do perfil: resumo, experiências, formação, cursos e habilidades. Ele junta os dois CVs base: a mesma experiência vira uma entrada só, com os itens dos dois e o período mais completo (ex.: Kuhlmann "2022 e 2026"). Se os períodos realmente divergirem, aparece um aviso para conferir.
+
+A Gupy pede mês de início e fim, e o CV só tem o ano: preencha os meses reais. O link do botão "Abrir meu perfil na Gupy" vem de `gupy.perfil_url` na config e só aparece se for `https://<algo>.gupy.io/`.
+
 ### Atualizar o status de uma candidatura
 
 Os status são: `nova`, `avaliada`, `aplicada`, `entrevista` e `recusada`.
@@ -170,7 +189,7 @@ Ficam fora do git (ver `.gitignore`):
 
 - `cv-geral.md` e `cv-agro.md`;
 - `config/profile.yml` e `config/busca.yml`;
-- `data/` (tracker, pipeline, cache e `vagas.json`);
+- `data/` (tracker, pipeline, cache, `vagas.json`, kits de candidatura e `perfil-gupy.md`);
 - `reports/`.
 
 No git ficam só os arquivos de exemplo, com dados fictícios.
@@ -183,6 +202,9 @@ br/
   painel/servidor.mjs  painel local (npm run painel) e API JSON
   painel/public/       interface: HTML, CSS e JS puros, sem dependências
   status.mjs           npm run status
+  candidatura.mjs      kit de candidatura assistida (textos para copiar)
+  perfil-gupy.mjs      texto do perfil Gupy (npm run perfil-gupy)
+  cv.mjs               leitura estruturada dos CVs base
   config.mjs           leitura e validação de config/busca.yml
   fontes/index.mjs     registro das fontes de vagas
   gupy/cliente.mjs     requisições: pausa, cache, nova tentativa

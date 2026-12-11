@@ -22,7 +22,7 @@ before(async () => {
   dir = mkdtempSync(join(tmpdir(), 'br-painel-'));
   caminhos = {
     cacheGupy: join(dir, 'cache'), vagas: join(dir, 'vagas.json'), pipeline: join(dir, 'pipeline.md'),
-    tracker: join(dir, 'applications.md'), relatorios: join(dir, 'reports'),
+    tracker: join(dir, 'applications.md'), relatorios: join(dir, 'reports'), dados: dir,
   };
   const alta = item({ id: '1', titulo: 'Analista de QA Júnior', descricao: 'Postman e Jira.' });
   const baixa = item({ id: '2', titulo: 'Analista de Suporte', descricao: 'e-commerce', frentesBusca: ['agtech'] });
@@ -40,6 +40,7 @@ before(async () => {
     caminhos,
     obterConfig: () => ({ cfg, origem: join(dir, 'config', 'busca.yml') }),
     obterCvs: () => CVS,
+    obterCvsBase: () => Object.values(CVS),
     varrer: async ({ log }) => {
       log('🔎 Buscando na Fonte falsa...');
       await new Promise((r) => { liberarVarredura = r; });
@@ -148,4 +149,33 @@ test('painel: varredura transmite o log ao vivo e não roda duas ao mesmo tempo'
   const eventos = r.texto.trim().split('\n').map((l) => JSON.parse(l));
   assert.deepEqual(eventos.map((e) => e.tipo), ['log', 'fim']);
   assert.equal(eventos[0].texto, '🔎 Buscando na Fonte falsa...');
+});
+
+test('painel: prepara o kit de candidatura e grava em data/candidaturas', async () => {
+  const r = await req({ caminho: '/api/candidatura?chave=gupy%3A1' });
+  assert.equal(r.status, 200);
+  const kit = JSON.parse(r.texto);
+  assert.equal(kit.chave, 'gupy:1');
+  assert.ok(kit.blocos.some((b) => b.id === 'porque'));
+  assert.match(readFileSync(join(dir, 'candidaturas', 'gupy-1.md'), 'utf8'), /^# Candidatura: Analista de QA Júnior/);
+  assert.equal((await req({ caminho: '/api/candidatura?chave=gupy%3A999' })).status, 404);
+  assert.equal((await req({ caminho: '/api/candidatura?chave=gupy%3A3' })).status, 404); // descartada
+});
+
+test('painel: gera o texto do perfil Gupy', async () => {
+  const r = await req({ caminho: '/api/perfil-gupy' });
+  assert.equal(r.status, 200);
+  const p = JSON.parse(r.texto);
+  assert.ok(p.secoes.length >= 5);
+  assert.ok(Array.isArray(p.avisos));
+});
+
+test('painel: link do perfil só é exposto se for https em *.gupy.io', () => {
+  const c = structuredClone(cfg);
+  c.gupy.perfil_url = 'https://cresolcarreiras.gupy.io/candidates/profile';
+  assert.equal(montarDados({ caminhos, cfg: c }).perfilUrl, c.gupy.perfil_url);
+  c.gupy.perfil_url = 'javascript:alert(1)';
+  assert.equal(montarDados({ caminhos, cfg: c }).perfilUrl, null);
+  c.gupy.perfil_url = 'https://gupy.io.evil.example/x';
+  assert.equal(montarDados({ caminhos, cfg: c }).perfilUrl, null);
 });
