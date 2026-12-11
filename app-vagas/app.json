@@ -43,6 +43,7 @@
       ],
       "expo-sqlite",
       "expo-font"
-    ]
+    ],
+    "owner": "huntshs-team"
   }
 }

@@ -6,8 +6,19 @@
   "build": {
     "publico": {
       "distribution": "internal",
-      "env": { "VAGAS_PUBLICO": "1" },
-      "android": { "buildType": "apk" }
+      "env": {
+        "VAGAS_PUBLICO": "1"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "pessoal": {
+      "distribution": "internal",
+      "environment": "preview",
+      "android": {
+        "buildType": "apk"
+      }
     }
   }
 }
