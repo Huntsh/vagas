@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>career-ops // BR · central de vagas</title>
+  <link rel="stylesheet" href="/painel.css">
+  <script type="module" src="/painel.js"></script>
+</head>
+<body>
+  <div class="fundo" aria-hidden="true">
+    <div class="grade"></div>
+    <div class="brilho brilho-1"></div>
+    <div class="brilho brilho-2"></div>
+    <div class="brilho brilho-3"></div>
+  </div>
+
+  <a class="pular" href="#lista">Pular para as vagas</a>
+
+  <header class="topo">
+    <div class="marca">
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+        <defs>
+          <linearGradient id="g-logo" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#38e8ff"/><stop offset="1" stop-color="#a26bff"/>
+          </linearGradient>
+        </defs>
+        <path d="M20 2 38 20 20 38 2 20Z" fill="none" stroke="url(#g-logo)" stroke-width="2.5"/>
+        <path d="M20 11 29 20 20 29 11 20Z" fill="url(#g-logo)"/>
+      </svg>
+      <div>
+        <strong>CAREER·OPS</strong>
+        <span class="sub">// BR · central de vagas</span>
+      </div>
+    </div>
+    <div class="sistema" role="status">
+      <span class="pulso" aria-hidden="true"></span>
+      <span id="estado-sistema">conectando…</span>
+    </div>
+    <button id="btn-varredura" class="btn-primario" type="button">
+      <span class="btn-icone" aria-hidden="true">▶</span>
+      <span class="btn-texto">Executar varredura</span>
+    </button>
+  </header>
+
+  <main>
+    <section class="kpis" id="kpis" aria-label="Indicadores"></section>
+
+    <section class="analise">
+      <div class="vidro grafico">
+        <div class="vidro-cabeca">
+          <h2>Distribuição de notas</h2>
+          <div id="legenda" class="legenda"></div>
+        </div>
+        <div id="histograma" class="histograma"></div>
+      </div>
+      <div class="vidro funil">
+        <div class="vidro-cabeca"><h2>Funil de candidaturas</h2></div>
+        <div id="funil"></div>
+        <div class="vidro-cabeca sub-cabeca"><h2>Descartados pelos filtros</h2></div>
+        <div id="descartes"></div>
+      </div>
+    </section>
+
+    <section class="vidro controles" aria-label="Filtros">
+      <div class="controle">
+        <span class="rotulo" id="rot-frente">Frente</span>
+        <div id="filtro-frente" class="segmentos" role="group" aria-labelledby="rot-frente"></div>
+      </div>
+      <div class="controle controle-nota">
+        <label class="rotulo" for="filtro-nota">Nota mínima <output id="saida-nota" for="filtro-nota">0%</output></label>
+        <input id="filtro-nota" type="range" min="0" max="100" step="5" value="0">
+      </div>
+      <div class="controle">
+        <span class="rotulo" id="rot-status">Status</span>
+        <div id="filtro-status" class="fichas" role="group" aria-labelledby="rot-status"></div>
+      </div>
+      <div class="controle controle-busca">
+        <label class="rotulo" for="busca">Buscar <kbd>/</kbd></label>
+        <input id="busca" type="search" placeholder="cargo, empresa, competência…" autocomplete="off">
+      </div>
+      <div class="controle">
+        <label class="rotulo" for="ordem">Ordenar</label>
+        <select id="ordem">
+          <option value="nota">Maior nota</option>
+          <option value="recente">Mais recentes</option>
+          <option value="empresa">Empresa (A–Z)</option>
+        </select>
+      </div>
+    </section>
+
+    <div class="lista-cabeca">
+      <h2 id="contagem">Vagas</h2>
+      <span class="dica">Clique numa vaga para ver motivos, alertas e o que falta.</span>
+    </div>
+    <section id="lista" class="lista" aria-labelledby="contagem" tabindex="-1"></section>
+    <div id="vazio" class="vazio" hidden>
+      <div class="vazio-icone" aria-hidden="true">◇</div>
+      <p id="vazio-texto">Nenhuma vaga com estes filtros.</p>
+    </div>
+  </main>
+
+  <div id="veu" class="veu" hidden></div>
+  <aside id="detalhe" class="gaveta" role="dialog" aria-modal="true" aria-labelledby="det-titulo" hidden></aside>
+
+  <section id="terminal" class="terminal" hidden aria-label="Log da varredura">
+    <div class="terminal-cabeca">
+      <span class="terminal-luzes" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>varredura.log</span>
+      <button id="fechar-terminal" class="btn-icone-so" type="button" aria-label="Fechar log">✕</button>
+    </div>
+    <pre id="log" aria-live="polite"></pre>
+  </section>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <footer class="rodape">
+    Nada é enviado automaticamente: você decide e aplica.
+    · Baseado no <a href="https://github.com/santifer/career-ops" target="_blank" rel="noopener noreferrer">career-ops</a> (MIT).
+  </footer>
+</body>
+</html>

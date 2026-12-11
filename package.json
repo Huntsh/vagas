@@ -9,6 +9,7 @@
   "scripts": {
     "varredura": "node br/varredura.mjs",
     "status": "node br/status.mjs",
+    "painel": "node br/painel/servidor.mjs",
     "test:br": "node --test \"br/tests/**/*.test.mjs\"",
     "doctor": "node doctor.mjs",
     "ui": "node scripts/ui-server.mjs",

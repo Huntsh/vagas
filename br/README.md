@@ -43,6 +43,31 @@ Leva cerca de 1 minuto: são ~40 requisições à Gupy, com pausa de 1,5 s entre
 
 Rodar de novo no mesmo dia não repete vagas: a deduplicação usa o ID da vaga. As respostas da Gupy ficam 6 horas em cache, então uma segunda execução logo em seguida nem chega a acessar a internet.
 
+### Painel visual
+
+```bash
+npm run painel
+```
+
+Abre um servidor local em **http://127.0.0.1:4321** (outra porta: `PAINEL_PORTA=5000 npm run painel`). No painel você encontra:
+
+- indicadores: vagas avaliadas, destaques, nota média, candidaturas em andamento e descartes;
+- um histograma de notas por frente, com a linha de destaque;
+- o funil de candidaturas e os motivos de descarte;
+- filtros por frente, nota mínima e status, com busca (atalho `/`) e ordenação. Os filtros ficam salvos no navegador;
+- um card por vaga, com anel de nota, frente, local, CV base e alertas;
+- ao clicar numa vaga, uma gaveta com a composição da nota, os motivos, os alertas, o que falta, os dados da vaga, os botões de status e o link para a Gupy;
+- o botão **Executar varredura**, que roda a mesma varredura do terminal e mostra o log ao vivo.
+
+**Segurança.** O servidor só escuta em `127.0.0.1`, ou seja, não é acessível por outros aparelhos da rede. Ele recusa:
+
+- requisições com outro `Host` (proteção contra DNS rebinding);
+- POSTs vindos de outros sites (CSRF).
+
+Os arquivos servidos vêm de uma lista fixa, e a página usa Content-Security-Policy sem scripts externos. Também não há CDN: as fontes vêm da pasta `fonts/` do career-ops.
+
+Mudar o status de uma vaga abaixo de 60% pelo painel faz ela entrar no tracker.
+
 ### Atualizar o status de uma candidatura
 
 Os status são: `nova`, `avaliada`, `aplicada`, `entrevista` e `recusada`.
@@ -155,6 +180,8 @@ No git ficam só os arquivos de exemplo, com dados fictícios.
 ```
 br/
   varredura.mjs        comando principal (npm run varredura)
+  painel/servidor.mjs  painel local (npm run painel) e API JSON
+  painel/public/       interface: HTML, CSS e JS puros, sem dependências
   status.mjs           npm run status
   config.mjs           leitura e validação de config/busca.yml
   fontes/index.mjs     registro das fontes de vagas
