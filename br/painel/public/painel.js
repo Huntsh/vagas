@@ -138,7 +138,7 @@ function renderTudo() {
 function renderKpis() {
   const { vagas, destaque, totalDescartadas, trackerMinima } = estado.dados;
   const n = vagas.length;
-  const top = vagas.filter((v) => v.nota >= destaque).length;
+  const top = vagas.filter((v) => v.destaque).length;
   const media = n ? Math.round(vagas.reduce((a, v) => a + v.nota, 0) / n) : 0;
   const ativas = vagas.filter((v) => ['aplicada', 'entrevista'].includes(v.status)).length;
   const entrevistas = vagas.filter((v) => v.status === 'entrevista').length;
@@ -286,6 +286,8 @@ function card(v, i) {
     h('span', { class: 'chip frente' }, curtoFrente(v.frente)),
     h('span', { class: 'chip' }, v.local),
     h('span', { class: 'chip', title: 'CV base usado na avaliação' }, v.cv),
+    v.fonte === 'colado' ? h('span', { class: 'chip', title: 'Vaga colada por você' }, `✎ ${v.site}`) : null,
+    v.provisoria ? h('span', { class: 'chip aviso', title: 'Sem descrição: nota só pelo título' }, 'nota provisória') : null,
     ...v.marcacoes.map((m) => h('span', { class: 'chip aviso', title: m }, m.split(':')[0])),
   ];
   if (v.alertas.length) chips.push(h('span', { class: 'chip aviso' }, `${v.alertas.length} alerta${v.alertas.length > 1 ? 's' : ''}`));
@@ -362,7 +364,10 @@ function abrirDetalhe(chave, origem) {
     h('div', { class: 'acoes-detalhe' },
       h('button', { class: 'btn-primario', type: 'button', onclick: (ev) => abrirCandidatura(v.chave, ev.currentTarget) },
         h('span', { 'aria-hidden': 'true' }, '◆'), ' Preparar candidatura'),
-      h('a', { class: 'btn-link', href: v.url, target: '_blank', rel: 'noopener noreferrer' }, 'Abrir vaga na Gupy ↗')),
+      v.fonte === 'colado'
+        ? h('button', { class: 'btn-secundario', type: 'button', onclick: (ev) => abrirColar(ev.currentTarget, v) }, v.semDescricao ? '✎ Colar texto completo' : '✎ Atualizar texto')
+        : null,
+      linkVaga(v.url, v.site)),
   ].filter(Boolean));
   gaveta.hidden = false;
   $('#veu').hidden = false;
@@ -461,7 +466,7 @@ async function abrirCandidatura(chave, origem) {
       titulo: `Candidatura: ${kit.titulo}`,
       sub: `${kit.empresa} · nota ${kit.nota}% · CV base ${kit.cv} · salvo em ${kit.arquivo}`,
       acoes: [
-        h('a', { class: 'btn-link', href: kit.url, target: '_blank', rel: 'noopener noreferrer' }, 'Abrir vaga na Gupy ↗'),
+        linkVaga(kit.url, v?.site),
         h('button', { class: 'btn-copiar', type: 'button', onclick: (ev) => copiar(tudo, ev.currentTarget) }, '⧉ Copiar tudo'),
         v && v.status !== 'aplicada'
           ? h('button', { class: 'btn-secundario', type: 'button', onclick: async () => { await mudarStatus(chave, 'aplicada'); fecharModal(); } }, '✓ Já me candidatei')
@@ -469,7 +474,7 @@ async function abrirCandidatura(chave, origem) {
       ].filter(Boolean),
       corpo: [
         h('div', { class: 'aviso-humano' }, h('span', { 'aria-hidden': 'true' }, '◆'),
-          'Nada é enviado automaticamente. Revise cada texto, complete o que está destacado, cole na Gupy e clique em Candidatar-se você mesmo.'),
+          'Nada é enviado automaticamente. Revise cada texto, complete o que está destacado, cole no site da vaga e clique em Candidatar-se você mesmo.'),
         h('div', { class: 'grupo-titulo' }, 'Respostas prontas para copiar'),
         ...kit.blocos.map((b) => blocoCopiavel(b.rotulo, b.texto, b.dica)),
         h('div', { class: 'grupo-titulo' }, 'Checklist'),
@@ -507,6 +512,92 @@ async function abrirPerfil(origem) {
     fecharModal();
     toast(`Não foi possível gerar o perfil: ${err.message}`, true);
   }
+}
+
+// ── Colar vaga (LinkedIn, Agrobase, qualquer site) ───────────────────────
+
+function linkVaga(url, site) {
+  if (!url) return null;
+  const onde = !site || site === 'Gupy' ? 'na Gupy' : site === 'LinkedIn' ? 'no LinkedIn' : site === 'Agrobase' ? 'no Agrobase' : `em ${site}`;
+  return h('a', { class: 'btn-link', href: url, target: '_blank', rel: 'noopener noreferrer' }, `Abrir vaga ${onde} ↗`);
+}
+
+function campo(rotulo, el, dica) {
+  return h('label', { class: 'campo' }, h('span', { class: 'campo-rotulo' }, rotulo), el, dica ? h('span', { class: 'campo-dica' }, dica) : null);
+}
+
+function resumoColagem(r) {
+  const itens = [];
+  for (const v of [...r.avaliadas, ...r.atualizadas]) {
+    itens.push(h('li', {}, h('button', { class: 'link-vaga', type: 'button', onclick: () => { fecharModal(); abrirDetalhe(v.chave, null); } },
+      `${v.nota}%${v.provisoria ? " (provisória)" : ""} · ${v.titulo} · ${v.empresa}`)));
+  }
+  for (const v of r.descartadas) itens.push(h('li', { class: 'descartada' }, `✗ ${v.titulo} · ${v.empresa}: ${v.motivo}`));
+  for (const v of r.repetidas) itens.push(h('li', { class: 'descartada' }, `↺ ${v.titulo} · ${v.empresa}: já estava na lista (${v.status})`));
+  return h('div', { class: 'resultado-colagem' },
+    h('p', {}, `${r.lidas} vaga(s) lida(s): ${r.avaliadas.length} nova(s), ${r.atualizadas.length} reavaliada(s), ${r.descartadas.length} descartada(s) pelos filtros, ${r.repetidas.length} repetida(s).`),
+    h('ul', {}, itens));
+}
+
+function abrirColar(origem, base = null) {
+  let modo = 'vaga';
+  const el = {
+    titulo: h('input', { type: 'text', required: 'required', autocomplete: 'off', value: base?.titulo || '' }),
+    empresa: h('input', { type: 'text', autocomplete: 'off', value: base?.empresa === 'Empresa não informada' ? '' : base?.empresa || '' }),
+    local: h('input', { type: 'text', autocomplete: 'off', placeholder: 'ex.: Pelotas, RS (Presencial) ou Remoto', value: base ? (base.modelo === 'remoto' ? 'Remoto' : [base.cidade, base.estado].filter(Boolean).join(', ')) : '' }),
+    url: h('input', { type: 'url', autocomplete: 'off', placeholder: 'https://…', value: base?.url || '' }),
+    texto: h('textarea', { rows: '10', placeholder: 'Cole aqui a descrição completa da vaga (requisitos, atividades, benefícios).' }, base?.descricao || ''),
+    lista: h('textarea', { rows: '14', placeholder: 'Cole o e-mail de alerta do LinkedIn, ou uma vaga por linha:\nTécnico Agrícola | Cooperativa X | Pelotas, RS | https://…' }),
+  };
+  const painelVaga = h('div', { class: 'form-colar' },
+    campo('Título da vaga *', el.titulo),
+    h('div', { class: 'linha-campos' }, campo('Empresa', el.empresa), campo('Local e modelo', el.local, 'Escreva "Remoto", "Híbrido" ou "Presencial" se souber.')),
+    campo('Link da vaga', el.url, 'Só é guardado; o sistema não abre o link.'),
+    campo('Texto da vaga', el.texto, 'Sem o texto, a nota usa só o título.'));
+  const painelLista = h('div', { class: 'form-colar', hidden: 'hidden' },
+    campo('Alerta ou lista de vagas', el.lista, 'Funciona com o e-mail de alerta copiado com os links, ou com uma vaga por linha separada por "|".'));
+  const resultado = h('div', { class: 'resultado-wrap' });
+  const abaVaga = h('button', { type: 'button', role: 'tab', 'aria-selected': 'true', onclick: () => trocar('vaga') }, 'Uma vaga');
+  const abaLista = h('button', { type: 'button', role: 'tab', 'aria-selected': 'false', onclick: () => trocar('lista') }, 'Alerta / lista');
+  function trocar(m) {
+    modo = m;
+    abaVaga.setAttribute('aria-selected', String(m === 'vaga'));
+    abaLista.setAttribute('aria-selected', String(m === 'lista'));
+    painelVaga.hidden = m !== 'vaga';
+    painelLista.hidden = m !== 'lista';
+    (m === 'vaga' ? el.titulo : el.lista).focus();
+  }
+  const enviar = h('button', { class: 'btn-primario', type: 'submit' }, h('span', { 'aria-hidden': 'true' }, '◆'), ' Avaliar');
+  const form = h('form', { novalidate: 'novalidate' },
+    h('div', { class: 'abas', role: 'tablist' }, abaVaga, abaLista),
+    painelVaga, painelLista,
+    h('div', { class: 'acoes-detalhe' }, enviar),
+    resultado);
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const corpo = modo === 'vaga'
+      ? { modo, vaga: { titulo: el.titulo.value, empresa: el.empresa.value, local: el.local.value, url: el.url.value, texto: el.texto.value } }
+      : { modo, texto: el.lista.value };
+    if (modo === 'vaga' && !el.titulo.value.trim()) { toast('Informe o título da vaga.', true); el.titulo.focus(); return; }
+    if (modo === 'lista' && !el.lista.value.trim()) { toast('Cole o alerta ou a lista.', true); el.lista.focus(); return; }
+    enviar.disabled = true;
+    try {
+      const r = await (await api('/api/colar', corpo)).json();
+      resultado.replaceChildren(resumoColagem(r));
+      toast(`${r.avaliadas.length + r.atualizadas.length} vaga(s) avaliada(s).`);
+      await carregar();
+    } catch (err) {
+      toast(`Não foi possível avaliar: ${err.message}`, true);
+    } finally {
+      enviar.disabled = false;
+    }
+  });
+  abrirModal({
+    titulo: base ? `Texto completo: ${base.titulo}` : 'Colar vaga',
+    sub: 'LinkedIn, Agrobase ou qualquer site. Nenhum site é acessado: você cola, o painel avalia.',
+    corpo: [form],
+  }, origem);
+  (base ? el.texto : el.titulo).focus();
 }
 
 // ── Varredura ao vivo ────────────────────────────────────────────────────
@@ -580,6 +671,7 @@ function lerFiltros() {
 function ligarEventos() {
   $('#btn-varredura').addEventListener('click', varrer);
   $('#btn-perfil').addEventListener('click', (ev) => abrirPerfil(ev.currentTarget));
+  $('#btn-colar').addEventListener('click', (ev) => abrirColar(ev.currentTarget));
   $('#veu-modal').addEventListener('click', fecharModal);
   $('#fechar-terminal').addEventListener('click', () => { $('#terminal').hidden = true; });
   $('#veu').addEventListener('click', fecharDetalhe);
@@ -607,7 +699,7 @@ function ligarEventos() {
     // Mantém o foco dentro da gaveta aberta (Tab circular).
     if (e.key === 'Tab' && (estado.modalAberto || estado.aberta)) {
       const caixa = estado.modalAberto ? $('#modal') : $('#detalhe');
-      const focaveis = [...caixa.querySelectorAll('button, a[href], input')];
+      const focaveis = [...caixa.querySelectorAll('button, a[href], input, textarea')];
       if (!focaveis.length) return;
       const [primeiro, ultimo] = [focaveis[0], focaveis[focaveis.length - 1]];
       if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }

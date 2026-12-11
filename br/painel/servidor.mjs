@@ -16,6 +16,7 @@ import { executarVarredura, carregarCvs, dataLocal } from '../varredura.mjs';
 import { isMainModule } from '../../lib/is-main-module.mjs';
 import { prepararCandidatura, gravarKit } from '../candidatura.mjs';
 import { gerarPerfilGupy, lerCvsBase } from '../perfil-gupy.mjs';
+import { lerListaColada, vagaColada, registrarColadas } from '../colado.mjs';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const PUBLICO = join(AQUI, 'public');
@@ -63,8 +64,15 @@ export function montarDados({ caminhos = CAMINHOS, cfg }) {
       titulo: vaga.titulo,
       empresa: vaga.empresa,
       url: vaga.url,
+      fonte: vaga.fonte,
+      site: vaga.site || (vaga.fonte === 'gupy' ? 'Gupy' : null),
       local: localTexto(vaga),
       modelo: vaga.modelo,
+      cidade: vaga.cidade,
+      estado: vaga.estado,
+      // Só as vagas coladas levam o texto (para o botão "Atualizar texto").
+      descricao: vaga.fonte === 'colado' ? vaga.descricao : undefined,
+      semDescricao: Boolean(vaga.semDescricao),
       publicadaEm: vaga.publicadaEm,
       prazo: vaga.prazo,
       vistaEm: e.vistaEm,
@@ -212,6 +220,40 @@ export function criarPainel({
         const { chave, status } = await lerCorpoJson(req);
         if (typeof chave !== 'string' || typeof status !== 'string') throw new ErroHttp(400, 'informe chave e status');
         enviarJson(res, 200, mudarStatus({ caminhos }, chave, status));
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/colar') {
+        const corpo = await lerCorpoJson(req, 120_000);
+        const { cfg } = obterConfig();
+        const cvs = obterCvs(cfg);
+        let entrada;
+        if (corpo.modo === 'vaga' && corpo.vaga && typeof corpo.vaga === 'object') {
+          entrada = [corpo.vaga];
+        } else if (corpo.modo === 'lista' && typeof corpo.texto === 'string') {
+          entrada = lerListaColada(corpo.texto);
+          if (!entrada.length) throw new ErroHttp(422, 'nenhuma vaga reconhecida; use uma por linha: Título | Empresa | Local | link');
+        } else {
+          throw new ErroHttp(400, 'use modo "vaga" (com vaga) ou "lista" (com texto)');
+        }
+        let vagas;
+        try {
+          vagas = entrada.slice(0, 100).map((v) => vagaColada(
+            Object.fromEntries(['titulo', 'empresa', 'local', 'url', 'texto'].map((k) => [k, typeof v[k] === 'string' ? v[k] : ''])),
+          ));
+        } catch (err) {
+          throw new ErroHttp(400, err.message);
+        }
+        const reg = registrarColadas({ vagas, cfg, cvs, caminhos });
+        const resumo = ({ vaga, aval }) => ({ chave: `${vaga.fonte}:${vaga.id}`, titulo: vaga.titulo, empresa: vaga.empresa, nota: aval.nota, provisoria: Boolean(aval.provisoria) });
+        enviarJson(res, 200, {
+          lidas: vagas.length,
+          avaliadas: reg.avaliadas.map(resumo),
+          atualizadas: reg.atualizadas.map(resumo),
+          descartadas: reg.descartadas.map(({ vaga, motivo }) => ({ titulo: vaga.titulo, empresa: vaga.empresa, motivo })),
+          repetidas: reg.repetidas.map(({ chave, vaga, entrada: e }) => ({ chave, titulo: vaga.titulo, empresa: vaga.empresa, status: e.status })),
+          noTracker: reg.noTracker,
+        });
         return;
       }
 

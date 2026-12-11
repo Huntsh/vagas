@@ -68,6 +68,22 @@ Os arquivos servidos vêm de uma lista fixa, e a página usa Content-Security-Po
 
 Mudar o status de uma vaga abaixo de 60% pelo painel faz ela entrar no tracker.
 
+### Colar vagas (LinkedIn, Agrobase e qualquer site)
+
+Para sites que não têm uma forma permitida de leitura automática, você cola o texto e o painel avalia. Nenhum site é acessado: os links são só guardados.
+
+- **Painel → Colar vaga → Uma vaga:** título, empresa, local, link e o texto da vaga.
+- **Painel → Colar vaga → Alerta / lista:** cole o e-mail de alerta do LinkedIn (copiado com os links) ou uma vaga por linha, assim: `Título | Empresa | Local | link`. Blocos separados por linha em branco (título, empresa, local) também funcionam.
+- **Terminal:** `npm run colar -- alerta.txt`.
+
+As vagas coladas passam pelos mesmos filtros (Pelotas para presencial e híbrido, remoto de qualquer lugar) e pela mesma nota, e entram no pipeline, no tracker e no relatório do dia. Escreva "Remoto", "Híbrido" ou "Presencial" no local: sem isso, uma vaga fora de Pelotas é descartada com um aviso.
+
+**Nota provisória.** Alerta de e-mail só traz título, empresa e local. Sem o texto da vaga, a nota usa só o título e tende a sair alta, então ela fica marcada como **provisória** e não entra em destaque. Abra a vaga no site, copie a descrição e use **Colar texto completo** na gaveta da vaga: ela é reavaliada (a mesma vaga do LinkedIn é reconhecida pelo número no link).
+
+Links do LinkedIn são guardados na forma `linkedin.com/jobs/view/<número>/`, sem os parâmetros de rastreio do e-mail.
+
+**Por que o Agrobase não tem busca automática?** O `robots.txt` dele não bloqueia as páginas de vagas, mas os termos de uso (seção 5) proíbem usar os textos do site "para uso pessoal ou comercial", e parte das vagas é liberada antes só para assinantes premium. Por isso ele entra só colando. O mesmo vale para o LinkedIn, cujos termos proíbem coleta automatizada.
+
 ### Candidatura assistida
 
 Na gaveta de cada vaga, o botão **Preparar candidatura** monta um kit com textos para copiar:
@@ -203,6 +219,7 @@ br/
   painel/public/       interface: HTML, CSS e JS puros, sem dependências
   status.mjs           npm run status
   candidatura.mjs      kit de candidatura assistida (textos para copiar)
+  colado.mjs           vagas coladas: alerta do LinkedIn, lista, vaga avulsa (npm run colar)
   perfil-gupy.mjs      texto do perfil Gupy (npm run perfil-gupy)
   cv.mjs               leitura estruturada dos CVs base
   config.mjs           leitura e validação de config/busca.yml
@@ -218,10 +235,10 @@ br/
   tests/               node --test (npm run test:br)
 ```
 
-## Próximas fases (ainda não implementadas)
+## Próximas fases
 
 - **Fase 2: CV otimizado para ATS por vaga, em PDF.** Partirá de `cv-geral.md` ou `cv-agro.md`, conforme a frente indicada em cada avaliação, usando o gerador de PDF do career-ops (`generate-pdf.mjs`). Só reorganiza e destaca o que já está no CV.
-- **Fase 3: alertas do LinkedIn colados como texto.** Será uma nova fonte em `br/fontes/`, lendo um arquivo local, sem scraping do LinkedIn.
+- ~~Fase 3: alertas do LinkedIn colados como texto.~~ Feita: ver "Colar vagas".
 - **Fase 4: outras fontes** (Indeed, Vagas.com, sites de empresas da região), só onde houver uma forma permitida de acesso.
 
 Toda fonte nova entrega vagas no mesmo formato normalizado. Filtros, nota, tracker e relatório não mudam.

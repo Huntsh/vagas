@@ -179,3 +179,23 @@ test('painel: link do perfil só é exposto se for https em *.gupy.io', () => {
   c.gupy.perfil_url = 'https://gupy.io.evil.example/x';
   assert.equal(montarDados({ caminhos, cfg: c }).perfilUrl, null);
 });
+
+test('painel: colar uma vaga avalia e devolve o resumo', async () => {
+  const corpo = JSON.stringify({ modo: 'vaga', vaga: { titulo: 'Analista de QA Júnior', empresa: 'Acme', local: 'Remoto', url: 'https://www.linkedin.com/jobs/view/4999999999/', texto: 'Postman e Jira.' } });
+  const r = await req({ metodo: 'POST', caminho: '/api/colar', origem: `http://127.0.0.1:${porta}`, corpo });
+  assert.equal(r.status, 200);
+  const j = JSON.parse(r.texto);
+  assert.equal(j.avaliadas[0].chave, 'colado:linkedin-4999999999');
+  const v = montarDados({ caminhos, cfg }).vagas.find((x) => x.chave === 'colado:linkedin-4999999999');
+  assert.equal(v.site, 'LinkedIn');
+  assert.equal(v.descricao, 'Postman e Jira.');
+  assert.equal(montarDados({ caminhos, cfg }).vagas.find((x) => x.chave === 'gupy:1').descricao, undefined);
+});
+
+test('painel: colar lista inválida, sem título ou de outra origem é recusado', async () => {
+  const o = `http://127.0.0.1:${porta}`;
+  assert.equal((await req({ metodo: 'POST', caminho: '/api/colar', origem: o, corpo: JSON.stringify({ modo: 'lista', texto: 'nada aqui' }) })).status, 422);
+  assert.equal((await req({ metodo: 'POST', caminho: '/api/colar', origem: o, corpo: JSON.stringify({ modo: 'vaga', vaga: { titulo: ' ' } }) })).status, 400);
+  assert.equal((await req({ metodo: 'POST', caminho: '/api/colar', origem: o, corpo: JSON.stringify({ modo: 'x' }) })).status, 400);
+  assert.equal((await req({ metodo: 'POST', caminho: '/api/colar', origem: 'http://evil.example', corpo: JSON.stringify({ modo: 'lista', texto: 'a | b | c' }) })).status, 403);
+});

@@ -419,3 +419,26 @@ mark.preencher { background: rgba(255, 200, 87, 0.16); color: var(--ambar); bord
 .checklist input:checked + span { color: var(--texto-3); text-decoration: line-through; }
 .carregando { padding: 40px; text-align: center; color: var(--texto-3); font-family: var(--mono); }
 @media (max-width: 640px) { .modal { inset: 0; border-radius: 0; } }
+
+/* ── Colar vaga ───────────────────────────────────────────────────────── */
+.abas { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; border: 1px solid var(--borda); background: rgba(0,0,0,.25); margin-bottom: 16px; }
+.abas button { padding: 7px 14px; border-radius: 9px; border: 0; background: transparent; color: var(--texto-2); cursor: pointer; font: inherit; font-size: 14px; }
+.abas button[aria-selected="true"] { background: rgba(56,232,255,.14); color: var(--ciano); box-shadow: inset 0 0 0 1px rgba(56,232,255,.35); }
+.form-colar { display: grid; gap: 14px; }
+.linha-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.campo { display: grid; gap: 6px; }
+.campo-rotulo { font-size: 13px; color: var(--texto-2); font-weight: 600; }
+.campo-dica { font-size: 12px; color: var(--texto-3); }
+.campo input, .campo textarea {
+  width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--borda); background: rgba(0,0,0,.3);
+  color: var(--texto); font: inherit; font-size: 14.5px; transition: border-color .2s, box-shadow .2s;
+}
+.campo textarea { resize: vertical; line-height: 1.5; font-family: var(--mono); font-size: 13px; }
+.campo input:focus, .campo textarea:focus { outline: none; border-color: var(--ciano); box-shadow: 0 0 0 3px rgba(56,232,255,.15); }
+.resultado-colagem { margin-top: 18px; padding: 14px; border-radius: 12px; border: 1px solid var(--borda-forte); background: rgba(255,255,255,.03); }
+.resultado-colagem p { margin: 0 0 10px; color: var(--texto-2); font-size: 14px; }
+.resultado-colagem ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.resultado-colagem li.descartada { color: var(--texto-3); font-size: 13.5px; }
+.link-vaga { background: none; border: 0; padding: 0; color: var(--ciano); cursor: pointer; font: inherit; text-align: left; }
+.link-vaga:hover { text-decoration: underline; }
+@media (max-width: 640px) { .linha-campos { grid-template-columns: 1fr; } }
