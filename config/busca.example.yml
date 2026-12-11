@@ -13,20 +13,16 @@ gupy:
   pausa_ms: 1500          # pausa entre requisições que vão à rede
   cache_horas: 6          # respostas reaproveitadas de data/cache/gupy/
   por_pagina: 100         # máximo aceito pela API
-  max_paginas: 2          # por palavra-chave e por recorte (estado/remoto)
+  max_paginas: 2          # por palavra-chave e por recorte (cidade/remoto)
   timeout_ms: 20000
 
 localizacao:
-  # Busca uma vez por estado (filtro feito no servidor) e depois filtra as cidades aqui.
-  estado: Rio Grande do Sul
+  # Vagas presenciais e híbridas: só nestas cidades (busca com o filtro city da API).
+  # Vagas remotas: aceitas de qualquer lugar do Brasil.
+  estado: Rio Grande do Sul   # confere o estado da vaga (evita cidade homônima)
   cidades:
     - Pelotas
-    - Rio Grande
-    - Camaquã
-    - Canguçu
-    - São Lourenço do Sul
-    - Lagoa Vermelha
-  remoto: true            # também busca vagas remotas do Brasil inteiro
+  remoto: true
 
 filtros:
   # Vagas cujo TÍTULO tem um destes termos são descartadas,
