@@ -10,6 +10,7 @@
     "varredura": "node br/varredura.mjs",
     "status": "node br/status.mjs",
     "painel": "node br/painel/servidor.mjs",
+    "perfil-gupy": "node br/perfil-gupy.mjs",
     "test:br": "node --test \"br/tests/**/*.test.mjs\"",
     "doctor": "node doctor.mjs",
     "ui": "node scripts/ui-server.mjs",
