@@ -21,6 +21,7 @@ import TelaPerfil from './src/telas/Perfil';
 import TelaAjustes from './src/telas/Ajustes';
 import Detalhe from './src/telas/Detalhe';
 import Kit from './src/telas/Kit';
+import Configurar from './src/telas/Configurar';
 import { cores } from './src/tema';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -32,18 +33,22 @@ function Conteudo() {
   const [detalhe, setDetalhe] = useState(null); // chave da vaga
   const [kit, setKit] = useState(null); // chave da vaga
   const [colarBase, setColarBase] = useState(null);
+  const [editandoPerfil, setEditandoPerfil] = useState(false);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (editandoPerfil) { setEditandoPerfil(false); return true; }
       if (kit) { setKit(null); return true; }
       if (detalhe) { setDetalhe(null); return true; }
       if (aba !== 'vagas') { setAba('vagas'); return true; }
       return false;
     });
     return () => sub.remove();
-  }, [kit, detalhe, aba]);
+  }, [kit, detalhe, aba, editandoPerfil]);
 
   if (!dados) return null;
+  // App público: primeiro a pessoa configura o próprio perfil.
+  if (dados.precisaConfigurar || editandoPerfil) return <Configurar aoConcluir={() => setEditandoPerfil(false)} />;
   const vagaDetalhe = detalhe && dados.vagas.find((v) => v.chave === detalhe);
   const vagaKit = kit && dados.vagas.find((v) => v.chave === kit);
 
@@ -53,7 +58,7 @@ function Conteudo() {
         {aba === 'vagas' && <TelaVagas abrir={setDetalhe} />}
         {aba === 'colar' && <TelaColar base={colarBase} limparBase={() => setColarBase(null)} abrir={setDetalhe} />}
         {aba === 'perfil' && <TelaPerfil />}
-        {aba === 'ajustes' && <TelaAjustes />}
+        {aba === 'ajustes' && <TelaAjustes editarPerfil={() => setEditandoPerfil(true)} />}
       </View>
       <BarraAbas aba={aba} mudar={setAba} />
       <Folha visivel={Boolean(vagaDetalhe)} fechar={() => setDetalhe(null)}>

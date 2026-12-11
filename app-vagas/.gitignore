@@ -42,3 +42,6 @@ yarn-error.*
 
 # Dados pessoais embutidos no app (gerados por scripts/gerar-dados.mjs)
 src/dados-pessoais.json
+
+# O lockfile do app vai para o git (o build na nuvem precisa dele para npm ci)
+!package-lock.json

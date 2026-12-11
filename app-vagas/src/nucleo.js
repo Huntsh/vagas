@@ -2,6 +2,7 @@
 // br/tests/nucleo.test.mjs garante que estes módulos continuem assim.
 
 export { registrarNoStore, chaveVaga } from '../../br/registro.mjs';
+export { avaliarVaga } from '../../br/nota.mjs';
 export { buscarGupyCom, montarConsultas } from '../../br/gupy/busca.mjs';
 export { prepararCandidatura } from '../../br/candidatura.mjs';
 export { gerarPerfilGupy } from '../../br/perfil.mjs';

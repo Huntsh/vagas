@@ -1,0 +1,315 @@
+{
+ "publico": true,
+ "geradoEm": "publico-v1",
+ "cfg": {
+  "gupy": {
+   "endpoint": "https://portal.gupy.io/api/job-search/jobs",
+   "user_agent": "vagas-app/1.0 (busca de vagas; uso nao comercial; +https://github.com/santifer/career-ops)",
+   "pausa_ms": 1500,
+   "cache_horas": 6,
+   "por_pagina": 100,
+   "max_paginas": 2,
+   "timeout_ms": 20000
+  },
+  "localizacao": {
+   "estado": "Rio Grande do Sul",
+   "cidades": [
+    "Pelotas"
+   ],
+   "remoto": true
+  },
+  "filtros": {
+   "idade_maxima_dias": 60,
+   "empresas_de_teste": [
+    "teste",
+    "testes",
+    "homologação"
+   ],
+   "senioridade_excluida": [
+    "pleno",
+    "pl",
+    "sênior",
+    "sr",
+    "especialista",
+    "coordenador",
+    "coordenadora",
+    "coordenação",
+    "gerente",
+    "gerência",
+    "manager",
+    "head",
+    "líder",
+    "lead",
+    "mid level|mid-level"
+   ],
+   "senioridade_aceita_no_titulo": [
+    "júnior",
+    "jr",
+    "estágio",
+    "estagiário",
+    "estagiária",
+    "trainee"
+   ]
+  },
+  "tipos_marcados": {
+   "vacancy_type_talent_pool": "banco de talentos",
+   "vacancy_type_temporary": "temporária"
+  },
+  "nota": {
+   "destaque": 80,
+   "tracker_minima": 60,
+   "penalidades": {
+    "superior_completo": 10,
+    "experiencia_acima": 10,
+    "ingles_avancado": 5,
+    "tipo_marcado": 10,
+    "estagio_fora_da_area": 40,
+    "sem_contexto_agro": 20
+   }
+  },
+  "frentes": {
+   "qa": {
+    "nome": "QA / testes / performance",
+    "cv": "cv-geral.md",
+    "palavras_busca": [
+     "QA",
+     "Qualidade de Software",
+     "Analista de Testes",
+     "Tester",
+     "Teste de Software",
+     "Testes de Performance",
+     "Estágio em Tecnologia"
+    ],
+    "titulo": [
+     "qa",
+     "quality assurance",
+     "qualidade de software",
+     "teste",
+     "testes",
+     "tester",
+     "test",
+     "performance"
+    ],
+    "estagio_aceito": true,
+    "anos_experiencia_max": 1,
+    "pesos": {
+     "cv": 40,
+     "titulo": 25,
+     "nivel": 20,
+     "local": 15
+    },
+    "competencias": [
+     "jira",
+     "git",
+     "postman",
+     "k6",
+     "jmeter",
+     "testes exploratórios",
+     "testes de performance",
+     "testes manuais",
+     "testes de regressão|regressão",
+     "automação",
+     "análise de requisitos",
+     "scrum",
+     "agile|ágil",
+     "kanban",
+     "aws",
+     "power bi",
+     "api",
+     "rest",
+     "selenium",
+     "cypress",
+     "playwright",
+     "robot framework",
+     "appium",
+     "cucumber",
+     "bdd",
+     "gherkin",
+     "java",
+     "javascript",
+     "typescript",
+     "python",
+     "sql",
+     "ci/cd",
+     "jenkins",
+     "github actions",
+     "docker",
+     "linux",
+     "istqb",
+     "mobile"
+    ]
+   },
+   "agtech": {
+    "nome": "Agtech (implantação, suporte, CS)",
+    "cv": "cv-agro.md",
+    "palavras_busca": [
+     "Implantação",
+     "Suporte Técnico",
+     "Customer Success",
+     "Analista de Implantação",
+     "Analista de Suporte",
+     "Agricultura de Precisão"
+    ],
+    "titulo": [
+     "implantação",
+     "suporte",
+     "customer success",
+     "sucesso do cliente",
+     "onboarding",
+     "agricultura de precisão",
+     "agro",
+     "agrícola",
+     "agronegócio"
+    ],
+    "contexto": [
+     "agro",
+     "agrícola",
+     "agronegócio",
+     "agropecuária",
+     "rural",
+     "produtor",
+     "produtores",
+     "fazenda",
+     "lavoura",
+     "safra",
+     "engenho",
+     "engenhos",
+     "usina",
+     "cooperativa",
+     "grãos",
+     "pecuária",
+     "agronomia"
+    ],
+    "fator_sem_contexto": 0.3,
+    "estagio_aceito": false,
+    "anos_experiencia_max": 4,
+    "pesos": {
+     "cv": 35,
+     "titulo": 25,
+     "nivel": 15,
+     "local": 25
+    },
+    "competencias": [
+     "implantação",
+     "suporte",
+     "treinamento|treinamentos",
+     "software",
+     "sistema",
+     "atendimento",
+     "relacionamento",
+     "customer success",
+     "produtor rural|produtores rurais|proprietários rurais",
+     "campo",
+     "visitas técnicas|visitas",
+     "agricultura de precisão",
+     "georreferenciamento",
+     "levantamento de dados",
+     "logística",
+     "planejamento de rotas",
+     "jira",
+     "power bi",
+     "excel",
+     "sql",
+     "erp",
+     "crm",
+     "gps",
+     "drone|drones",
+     "qgis",
+     "geoprocessamento",
+     "agronomia",
+     "técnico em agropecuária"
+    ]
+   },
+   "agricola": {
+    "nome": "Técnico agrícola (campo)",
+    "cv": "cv-agro.md",
+    "palavras_busca": [
+     "Técnico Agrícola",
+     "Técnico em Agropecuária",
+     "Assistente Técnico",
+     "Consultor Técnico",
+     "Inspetor",
+     "Analista de Campo",
+     "Vistoriador"
+    ],
+    "titulo": [
+     "técnico agrícola",
+     "técnico em agropecuária",
+     "agropecuária",
+     "assistente técnico",
+     "consultor técnico",
+     "inspetor",
+     "analista de campo",
+     "vistoriador",
+     "campo",
+     "agrícola",
+     "agro"
+    ],
+    "contexto": [
+     "agro",
+     "agrícola",
+     "agronegócio",
+     "agropecuária",
+     "rural",
+     "produtor",
+     "produtores",
+     "fazenda",
+     "lavoura",
+     "safra",
+     "engenho",
+     "engenhos",
+     "usina",
+     "cooperativa",
+     "grãos",
+     "pecuária",
+     "agronomia"
+    ],
+    "fator_sem_contexto": 0.6,
+    "estagio_aceito": false,
+    "anos_experiencia_max": 4,
+    "pesos": {
+     "cv": 30,
+     "titulo": 25,
+     "nivel": 15,
+     "local": 30
+    },
+    "competencias": [
+     "técnico em agropecuária",
+     "técnico agrícola",
+     "assistência tecnica",
+     "visitas técnicas|visitas",
+     "vistoria|vistorias",
+     "inspeção|inspetor",
+     "laudo|laudos",
+     "relatórios|relatório",
+     "levantamento de dados",
+     "produtor rural|produtores rurais|proprietários rurais",
+     "campo",
+     "logística",
+     "planejamento de rotas",
+     "atendimento",
+     "georreferenciamento",
+     "topografia",
+     "gps",
+     "qgis",
+     "excel",
+     "power bi",
+     "agronomia",
+     "manejo",
+     "solo",
+     "grãos",
+     "defensivos",
+     "receituário",
+     "pecuária",
+     "crt"
+    ]
+   }
+  }
+ },
+ "cvs": {},
+ "store": {
+  "versao": 1,
+  "vagas": {}
+ },
+ "status": {}
+}

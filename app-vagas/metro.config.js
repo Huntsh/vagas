@@ -1,5 +1,6 @@
 // O app usa o mesmo código do PC (../br e ../lib). O Metro só precisa enxergar
 // essas duas pastas; os pacotes vêm sempre do node_modules do app.
+const fs = require('fs');
 const path = require('path');
 const { getDefaultConfig } = require('expo/metro-config');
 
@@ -10,5 +11,19 @@ config.watchFolders = [...(config.watchFolders || []), path.join(raiz, 'br'), pa
 config.resolver.nodeModulesPaths = [path.join(__dirname, 'node_modules')];
 // Nada de testes nem do painel do PC dentro do app.
 config.resolver.blockList = [/[\\/]br[\\/](tests|painel)[\\/].*/];
+
+// "dados-embutidos": seus dados (src/dados-pessoais.json, fora do git) no build
+// pessoal; a versão pública, sem dados, quando VAGAS_PUBLICO=1 ou no build na
+// nuvem (lá o arquivo pessoal nem existe, porque está no .gitignore).
+const pessoal = path.join(__dirname, 'src', 'dados-pessoais.json');
+const publico = path.join(__dirname, 'src', 'dados-publicos.json');
+const resolverPadrao = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (contexto, nome, plataforma) => {
+  if (nome === 'dados-embutidos') {
+    const usarPublico = process.env.VAGAS_PUBLICO === '1' || !fs.existsSync(pessoal);
+    return { type: 'sourceFile', filePath: usarPublico ? publico : pessoal };
+  }
+  return (resolverPadrao || contexto.resolveRequest)(contexto, nome, plataforma);
+};
 
 module.exports = config;

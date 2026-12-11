@@ -10,7 +10,20 @@ import { fileURLToPath } from 'node:url';
 import { carregarConfig, CAMINHOS, RAIZ } from '../../br/config.mjs';
 import { lerStore, parseTracker } from '../../br/tracker.mjs';
 
-const destino = resolve(dirname(fileURLToPath(import.meta.url)), '../src/dados-pessoais.json');
+const dirSrc = resolve(dirname(fileURLToPath(import.meta.url)), '../src');
+
+// --publico: versão para qualquer pessoa (vai para o git e para o build na nuvem).
+// Config de exemplo, nenhum CV, nenhuma vaga: cada pessoa configura o seu no app.
+if (process.argv.includes('--publico')) {
+  const { cfg } = carregarConfig(CAMINHOS.buscaExemplo);
+  delete cfg.gupy.perfil_url;
+  cfg.gupy.user_agent = 'vagas-app/1.0 (busca de vagas; uso nao comercial; +https://github.com/santifer/career-ops)';
+  writeFileSync(join(dirSrc, 'dados-publicos.json'), `${JSON.stringify({ publico: true, geradoEm: 'publico-v1', cfg, cvs: {}, store: { versao: 1, vagas: {} }, status: {} }, null, 1)}\n`);
+  console.log('✓ src/dados-publicos.json (sem dados pessoais)');
+  process.exit(0);
+}
+
+const destino = join(dirSrc, 'dados-pessoais.json');
 const { cfg, origem } = carregarConfig();
 const cvs = {};
 for (const f of Object.values(cfg.frentes)) {

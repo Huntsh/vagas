@@ -16,7 +16,7 @@ function dataHora(iso) {
   return `${d.toLocaleDateString('pt-BR')} ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
 }
 
-export default function TelaAjustes() {
+export default function TelaAjustes({ editarPerfil }) {
   const d = useVagas();
   const [pcUrl, setPcUrl] = useState(d.ajustes.pcUrl || 'http://');
   const [codigo, setCodigo] = useState(d.ajustes.codigo || '');
@@ -39,7 +39,16 @@ export default function TelaAjustes() {
   }
 
   return (
-    <Pagina titulo="Ajustes" subtitulo="O app funciona sozinho. Quando quiser, junte tudo com o PC.">
+    <Pagina titulo="Ajustes" subtitulo={d.publico ? 'Seu CV e suas vagas ficam só neste celular.' : 'O app funciona sozinho. Quando quiser, junte tudo com o PC.'}>
+      {d.publico ? (
+        <Animated.View entering={FadeInDown.delay(60).springify().damping(18)} style={[base.vidro, { padding: 16 }]}>
+          <Texto titulo tamanho={17}>Meu perfil</Texto>
+          <Texto cor={cores.texto3} tamanho={13} style={{ marginTop: 6, marginBottom: 14, lineHeight: 19 }}>
+            {`CV, cidade (${(d.perfil?.cidades || []).join(', ') || 'só remoto'}) e áreas de busca. Ao salvar, as vagas são reavaliadas.`}
+          </Texto>
+          <Botao tipo="secundario" titulo="Editar meu perfil" icone="✎" onPress={editarPerfil} />
+        </Animated.View>
+      ) : (
       <Animated.View entering={FadeInDown.delay(60).springify().damping(18)} style={[base.vidro, { padding: 16 }]}>
         <Texto titulo tamanho={17}>Sincronizar com o PC</Texto>
         <Texto cor={cores.texto3} tamanho={13} style={{ marginTop: 6, marginBottom: 14, lineHeight: 19 }}>
@@ -60,17 +69,18 @@ export default function TelaAjustes() {
           </Texto>
         </View>
       </Animated.View>
+      )}
 
       <Animated.View entering={FadeInDown.delay(140).springify().damping(18)} style={[base.vidro, { padding: 16, marginTop: 14 }]}>
         <Texto titulo tamanho={17}>Seus dados</Texto>
         <Texto cor={cores.texto2} tamanho={13.5} style={{ marginTop: 8, lineHeight: 21 }}>
-          {`CVs: ${Object.values(d.cfg.frentes).map((f) => f.cv).filter((v, i, a) => a.indexOf(v) === i).join(', ')}\n`}
+          {d.publico ? '' : `CVs: ${Object.values(d.cfg.frentes).map((f) => f.cv).filter((v, i, a) => a.indexOf(v) === i).join(', ')}\n`}
           {`Vagas salvas: ${Object.keys(d.store.vagas).length} (${d.vagas.length} avaliadas)\n`}
-          {`Dados do PC embutidos em: ${dataHora(d.embutidoEm)}\n`}
+          {d.publico ? '' : `Dados do PC embutidos em: ${dataHora(d.embutidoEm)}\n`}
           {`Busca: Gupy, pausa de ${(Number(d.cfg.gupy?.pausa_ms) || 1500) / 1000}s entre requisições, cache de ${d.cfg.gupy?.cache_horas || 6}h`}
         </Texto>
         <Texto cor={cores.texto3} tamanho={12.5} style={{ marginTop: 10, lineHeight: 18 }}>
-          Tudo fica só neste celular e no seu PC. O app nunca envia candidatura: quem aplica é você.
+          {d.publico ? 'Tudo fica só neste celular.' : 'Tudo fica só neste celular e no seu PC.'} O app nunca envia candidatura: quem aplica é você.
         </Texto>
       </Animated.View>
 
@@ -78,7 +88,7 @@ export default function TelaAjustes() {
         <Logo tamanho={56} />
         <Texto titulo tamanho={18}>Vagas</Texto>
         <Texto cor={cores.texto3} tamanho={12} style={{ textAlign: 'center', lineHeight: 17 }}>
-          {'Baseado no career-ops de @santifer (licença MIT).\nAdaptação Brasil para uso pessoal.'}
+          {'Baseado no career-ops de @santifer (licença MIT).\nAdaptação Brasil.'}
         </Texto>
       </Animated.View>
     </Pagina>

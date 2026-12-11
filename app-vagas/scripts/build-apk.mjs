@@ -76,7 +76,7 @@ gp += `\norg.gradle.jvmargs=-Xmx${memoria} -XX:MaxMetaspaceSize=512m -XX:+HeapDu
   + 'org.gradle.parallel=false\norg.gradle.workers.max=2\nkotlin.daemon.jvmargs=-Xmx768m\nkotlin.compiler.execution.strategy=in-process\n';
 writeFileSync(props, gp);
 
-rodar('gradlew.bat', ['assembleRelease', `-PreactNativeArchitectures=${abis}`, '--no-daemon'], join(appBuild, 'android'), env);
+rodar(`"${join(appBuild, 'android', 'gradlew.bat')}"`, ['assembleRelease', `-PreactNativeArchitectures=${abis}`, '--no-daemon'], join(appBuild, 'android'), env);
 
 const apk = join(appBuild, 'android', 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');
 mkdirSync(join(app, 'dist'), { recursive: true });

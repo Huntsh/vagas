@@ -1,25 +1,40 @@
 // Estado do app: vagas, status, ajustes. Fica salvo no próprio telefone
-// (expo-sqlite/kv-store). Na primeira abertura, parte dos dados embutidos
-// (src/dados-pessoais.json, gerado do seu PC).
+// (expo-sqlite/kv-store). Na primeira abertura, parte dos dados embutidos:
+// no APK pessoal, src/dados-pessoais.json (gerado do seu PC); no APK público,
+// src/dados-publicos.json (sem dados), e a pessoa configura o próprio perfil.
 
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import Storage from 'expo-sqlite/kv-store';
-import embutidos from './dados-pessoais.json';
+import embutidos from 'dados-embutidos'; // resolvido no metro.config.js
 import {
-  registrarNoStore, buscarGupyCom, montarConsultas, prepararCandidatura, gerarPerfilGupy,
+  registrarNoStore, buscarGupyCom, montarConsultas, prepararCandidatura, gerarPerfilGupy, avaliarVaga,
   vagaColada, lerListaColada, substituirColada, dataLocal, hashTexto, STATUS,
 } from './nucleo';
 
 const CHAVE = 'vagas:estado:v1';
 const PREFIXO_CACHE = 'vagas:gupy:';
 
-const cfg = embutidos.cfg;
-const cvs = embutidos.cvs;
+export const PUBLICO = Boolean(embutidos.publico);
+const CV_USUARIO = 'meu-cv.md';
+
+/** Config e CVs efetivos: os embutidos ou, no app público, os do perfil da pessoa. */
+export function configDoPerfil(perfil) {
+  if (!PUBLICO || !perfil?.cv) return { cfg: embutidos.cfg, cvs: embutidos.cvs };
+  const cfg = JSON.parse(JSON.stringify(embutidos.cfg));
+  cfg.localizacao = { ...cfg.localizacao, estado: perfil.estado, cidades: perfil.cidades, remoto: perfil.remoto };
+  for (const [id, f] of Object.entries(cfg.frentes)) {
+    f.cv = CV_USUARIO;
+    if (perfil.palavras?.[id]?.length) f.palavras_busca = perfil.palavras[id];
+    if (Array.isArray(perfil.frentes) && !perfil.frentes.includes(id)) f.palavras_busca = [];
+  }
+  return { cfg, cvs: { [CV_USUARIO]: perfil.cv } };
+}
 
 function estadoInicial() {
   return {
     store: embutidos.store || { versao: 1, vagas: {} },
     status: embutidos.status || {},
+    perfil: null,
     pendentes: [],
     ajustes: { pcUrl: '', codigo: '' },
     ultimaSync: null,
@@ -54,7 +69,7 @@ const cacheGupy = {
 };
 
 async function limparCacheVelho() {
-  const ttl = (Number(cfg.gupy?.cache_horas) || 6) * 3_600_000;
+  const ttl = (Number(embutidos.cfg.gupy?.cache_horas) || 6) * 3_600_000;
   const chaves = (await Storage.getAllKeys()).filter((k) => k.startsWith(PREFIXO_CACHE));
   for (const k of chaves) {
     try {
@@ -72,6 +87,9 @@ export function ProvedorEstado({ children }) {
   const [estado, setEstado] = useState(null);
   const ref = useRef(null);
   ref.current = estado;
+  const { cfg, cvs } = useMemo(() => configDoPerfil(estado?.perfil), [estado?.perfil]);
+  const efetivo = useRef(null);
+  efetivo.current = { cfg, cvs };
 
   useEffect(() => {
     (async () => {
@@ -99,15 +117,16 @@ export function ProvedorEstado({ children }) {
   const registrar = useCallback((vagas, opcoes = {}) => {
     const atual = ref.current;
     const store = { ...atual.store, vagas: { ...atual.store.vagas } };
-    const r = registrarNoStore(store, vagas, { cfg, cvs, hoje: dataLocal(), ...opcoes });
+    const r = registrarNoStore(store, vagas, { ...efetivo.current, hoje: dataLocal(), ...opcoes });
     atualizar((e) => ({ ...e, store }));
     return r;
   }, [atualizar]);
 
   const buscar = useCallback(async (log = () => {}) => {
-    const consultas = montarConsultas(cfg);
+    const { cfg: c } = efetivo.current;
+    const consultas = montarConsultas(c);
     log(`Buscando na Gupy: ${consultas.length} consultas, com pausa entre elas…`);
-    const r = await buscarGupyCom({ cfg, consultas, cache: cacheGupy, log });
+    const r = await buscarGupyCom({ cfg: c, consultas, cache: cacheGupy, log });
     const reg = registrar(r.vagas);
     atualizar((e) => ({ ...e, ultimaBusca: new Date().toISOString() }));
     return { ...r, ...reg };
@@ -128,6 +147,17 @@ export function ProvedorEstado({ children }) {
       status: { ...e.status, [chave]: status },
       pendentes: [...e.pendentes.filter((p) => p.chave !== chave), { chave, status, em: new Date().toISOString() }],
     }));
+  }, [atualizar]);
+
+  const salvarPerfil = useCallback((perfil) => {
+    const novo = configDoPerfil(perfil);
+    atualizar((e) => {
+      const vagas = { ...e.store.vagas };
+      for (const [chave, ent] of Object.entries(vagas)) {
+        if (ent.status === 'avaliada' && ent.vaga) vagas[chave] = { ...ent, aval: avaliarVaga(ent.vaga, novo.cfg, novo.cvs) };
+      }
+      return { ...e, perfil, store: { ...e.store, vagas } };
+    });
   }, [atualizar]);
 
   const salvarAjustes = useCallback((ajustes) => atualizar((e) => ({ ...e, ajustes: { ...e.ajustes, ...ajustes } })), [atualizar]);
@@ -202,14 +232,18 @@ export function ProvedorEstado({ children }) {
       colarLista,
       mudarStatus,
       salvarAjustes,
+      salvarPerfil,
       sincronizar,
+      publico: PUBLICO,
+      cfgBase: embutidos.cfg,
+      precisaConfigurar: PUBLICO && !estado.perfil?.cv,
       kit: (v) => {
         const e = estado.store.vagas[v.chave];
         return prepararCandidatura({ vaga: e.vaga, aval: e.aval, cvMd: cvs[e.aval.cv], cfg });
       },
       perfil: () => gerarPerfilGupy([...new Set(Object.values(cfg.frentes).map((f) => f.cv))].map((c) => cvs[c]).filter(Boolean)),
     };
-  }, [estado, buscar, colarVaga, colarLista, mudarStatus, salvarAjustes, sincronizar]);
+  }, [estado, cfg, cvs, buscar, colarVaga, colarLista, mudarStatus, salvarAjustes, salvarPerfil, sincronizar]);
 
   return createElement(Contexto.Provider, { value: valor }, children);
 }
