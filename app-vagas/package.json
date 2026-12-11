@@ -28,7 +28,9 @@
     "prestart": "node scripts/gerar-dados.mjs",
     "start": "expo start",
     "android": "expo start --android",
-    "apk": "node scripts/gerar-dados.mjs && node scripts/build-apk.mjs"
+    "apk": "node scripts/gerar-dados.mjs && node scripts/build-apk.mjs",
+    "dados:expo": "node scripts/gerar-dados.mjs && node scripts/enviar-dados-expo.mjs",
+    "apk:expo": "eas build -p android --profile pessoal"
   },
   "private": true
 }

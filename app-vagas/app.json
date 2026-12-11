@@ -44,6 +44,11 @@
       "expo-sqlite",
       "expo-font"
     ],
-    "owner": "huntshs-team"
+    "owner": "huntshs-team",
+    "extra": {
+      "eas": {
+        "projectId": "22212698-6718-46d3-a5a1-3beab458f152"
+      }
+    }
   }
 }
