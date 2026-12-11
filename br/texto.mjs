@@ -59,15 +59,29 @@ export function contemTermo(textoNormalizado, termo) {
   return regexTermo(termo).test(textoNormalizado);
 }
 
-/** Termos de `lista` presentes em `textoNormalizado`, na ordem da lista, sem repetição. */
+/**
+ * Um termo pode ter variações separadas por "|": "produtor rural|produtores rurais".
+ * O primeiro é o nome exibido; qualquer variação conta como presença.
+ */
+export function nomeTermo(termo) {
+  return String(termo).split('|')[0].trim();
+}
+
+/** `textoNormalizado` contém o termo ou alguma das variações dele? */
+export function contemAlgum(textoNormalizado, termo) {
+  return String(termo).split('|').some((v) => v.trim() && contemTermo(textoNormalizado, v.trim()));
+}
+
+/** Termos de `lista` presentes em `textoNormalizado` (nomes exibidos, na ordem, sem repetição). */
 export function termosPresentes(textoNormalizado, lista) {
   const vistos = new Set();
   const out = [];
   for (const termo of lista || []) {
-    const n = normalizar(termo);
-    if (vistos.has(n)) continue;
-    vistos.add(n);
-    if (contemTermo(textoNormalizado, n)) out.push(termo);
+    const nome = nomeTermo(termo);
+    const chave = normalizar(nome);
+    if (vistos.has(chave)) continue;
+    vistos.add(chave);
+    if (contemAlgum(textoNormalizado, termo)) out.push(nome);
   }
   return out;
 }

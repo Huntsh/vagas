@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import yaml from 'js-yaml';
+import { load as lerYaml } from 'js-yaml';
 
 export const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -39,7 +39,7 @@ export function validarConfig(cfg) {
 /** Lê config/busca.yml; sem ele, usa config/busca.example.yml. */
 export function carregarConfig(caminho) {
   const alvo = caminho || (existsSync(CAMINHOS.busca) ? CAMINHOS.busca : CAMINHOS.buscaExemplo);
-  const cfg = yaml.load(readFileSync(alvo, 'utf8'));
+  const cfg = lerYaml(readFileSync(alvo, 'utf8'));
   validarConfig(cfg);
   return { cfg, origem: alvo };
 }
