@@ -36,7 +36,7 @@ test('senioridade: mantém júnior, estágio, sem nível e títulos mistos com j
 });
 
 test('senioridade: informa o termo que causou o descarte', () => {
-  assert.deepEqual(filtroSenioridade('Analista Sênior', cfg), { descartar: true, termo: 'senior' });
+  assert.deepEqual(filtroSenioridade('Analista Senior', cfg), { descartar: true, termo: 'sênior' });
 });
 
 test('localização: remoto é aceito de qualquer lugar', () => {

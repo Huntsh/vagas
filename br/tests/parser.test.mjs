@@ -51,3 +51,9 @@ test('parser: resposta fora do formato lança erro claro', () => {
   assert.throws(() => extrairLinhas(null), /veio object|veio null/);
   assert.deepEqual(extrairLinhas({ data: [] }), []);
 });
+
+test('parser: disabilities=true (aceita PcD) não marca a vaga como exclusiva', () => {
+  const v = parseVagaGupy({ ...resposta.data[0], disabilities: true, badges: { isPWD: true } });
+  assert.equal(v.afirmativa, false);
+  assert.equal(parseVagaGupy({ ...resposta.data[0], name: 'Analista de Testes Júnior - Exclusiva PCD' }).afirmativa, true);
+});

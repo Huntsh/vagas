@@ -28,31 +28,31 @@ filtros:
   # Vagas publicadas há mais dias que isto são descartadas (a Gupy mantém anúncios antigos no ar).
   idade_maxima_dias: 60
   # Anúncios de teste da própria plataforma: empresa com estes termos no nome é descartada.
-  empresas_de_teste: [teste, testes, homologacao]
+  empresas_de_teste: [teste, testes, homologação]
   # Vagas cujo TÍTULO tem um destes termos são descartadas,
   # a menos que o título também diga júnior/estágio/trainee (ex.: "QA Jr/Pl").
   senioridade_excluida:
     - pleno
     - pl
-    - senior
+    - sênior
     - sr
     - especialista
     - coordenador
     - coordenadora
-    - coordenacao
+    - coordenação
     - gerente
-    - gerencia
+    - gerência
     - manager
     - head
-    - lider
+    - líder
     - lead
     - mid level|mid-level
   senioridade_aceita_no_titulo:
-    - junior
+    - júnior
     - jr
-    - estagio
-    - estagiario
-    - estagiaria
+    - estágio
+    - estagiário
+    - estagiária
     - trainee
 
 # Tipos da Gupy que entram com marcação e perdem pontos (ver penalidades).
@@ -108,14 +108,14 @@ frentes:
       - postman
       - k6
       - jmeter
-      - testes exploratorios
+      - testes exploratórios
       - testes de performance
       - testes manuais
-      - testes de regressao|regressao
-      - automacao
-      - analise de requisitos
+      - testes de regressão|regressão
+      - automação
+      - análise de requisitos
       - scrum
-      - agile|agil
+      - agile|ágil
       - kanban
       - aws
       - power bi
@@ -153,23 +153,23 @@ frentes:
       - Analista de Suporte
       - Agricultura de Precisão
     titulo:
-      - implantacao
+      - implantação
       - suporte
       - customer success
       - sucesso do cliente
       - onboarding
-      - agricultura de precisao
+      - agricultura de precisão
       - agro
-      - agricola
-      - agronegocio
+      - agrícola
+      - agronegócio
     # Sem nenhum destes termos no título/descrição, a nota de título é multiplicada por fator_sem_contexto.
-    contexto: [agro, agricola, agronegocio, agropecuaria, rural, produtor, produtores, fazenda, lavoura, safra, engenho, engenhos, usina, cooperativa, grãos, pecuaria, agronomia]
+    contexto: [agro, agrícola, agronegócio, agropecuária, rural, produtor, produtores, fazenda, lavoura, safra, engenho, engenhos, usina, cooperativa, grãos, pecuária, agronomia]
     fator_sem_contexto: 0.3
     estagio_aceito: false
     anos_experiencia_max: 4
     pesos: { cv: 35, titulo: 25, nivel: 15, local: 25 }
     competencias:
-      - implantacao
+      - implantação
       - suporte
       - treinamento|treinamentos
       - software
@@ -177,13 +177,13 @@ frentes:
       - atendimento
       - relacionamento
       - customer success
-      - produtor rural|produtores rurais|proprietarios rurais
+      - produtor rural|produtores rurais|proprietários rurais
       - campo
-      - visitas tecnicas|visitas
-      - agricultura de precisao
+      - visitas técnicas|visitas
+      - agricultura de precisão
       - georreferenciamento
       - levantamento de dados
-      - logistica
+      - logística
       - planejamento de rotas
       - jira
       - power bi
@@ -196,7 +196,7 @@ frentes:
       - qgis
       - geoprocessamento
       - agronomia
-      - tecnico em agropecuaria
+      - técnico em agropecuária
 
   agricola:
     nome: Técnico agrícola (campo)
@@ -210,36 +210,36 @@ frentes:
       - Analista de Campo
       - Vistoriador
     titulo:
-      - tecnico agricola
-      - tecnico em agropecuaria
-      - agropecuaria
-      - assistente tecnico
-      - consultor tecnico
+      - técnico agrícola
+      - técnico em agropecuária
+      - agropecuária
+      - assistente técnico
+      - consultor técnico
       - inspetor
       - analista de campo
       - vistoriador
       - campo
-      - agricola
+      - agrícola
       - agro
     # Sem nenhum destes termos no título/descrição, a nota de título é multiplicada por fator_sem_contexto.
-    contexto: [agro, agricola, agronegocio, agropecuaria, rural, produtor, produtores, fazenda, lavoura, safra, engenho, engenhos, usina, cooperativa, grãos, pecuaria, agronomia]
+    contexto: [agro, agrícola, agronegócio, agropecuária, rural, produtor, produtores, fazenda, lavoura, safra, engenho, engenhos, usina, cooperativa, grãos, pecuária, agronomia]
     fator_sem_contexto: 0.6
     estagio_aceito: false
     anos_experiencia_max: 4
     pesos: { cv: 30, titulo: 25, nivel: 15, local: 30 }
     competencias:
-      - tecnico em agropecuaria
-      - tecnico agricola
-      - assistencia tecnica
-      - visitas tecnicas|visitas
+      - técnico em agropecuária
+      - técnico agrícola
+      - assistência tecnica
+      - visitas técnicas|visitas
       - vistoria|vistorias
-      - inspecao|inspetor
+      - inspeção|inspetor
       - laudo|laudos
-      - relatorios|relatorio
+      - relatórios|relatório
       - levantamento de dados
-      - produtor rural|produtores rurais|proprietarios rurais
+      - produtor rural|produtores rurais|proprietários rurais
       - campo
-      - logistica
+      - logística
       - planejamento de rotas
       - atendimento
       - georreferenciamento
@@ -251,8 +251,8 @@ frentes:
       - agronomia
       - manejo
       - solo
-      - graos
+      - grãos
       - defensivos
-      - receituario
-      - pecuaria
+      - receituário
+      - pecuária
       - crt

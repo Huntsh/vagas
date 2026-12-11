@@ -56,9 +56,9 @@ export function parseVagaGupy(raw) {
     publicadaEm: data(raw.publishedDate),
     prazo: data(raw.applicationDeadline),
     descricao: limparHtml(raw.description),
-    // Vaga exclusiva/afirmativa (PcD, pessoas negras etc.): só sinalizamos.
-    afirmativa: raw.disabilities === true || raw?.badges?.isPWD === true
-      || /afirmativa|exclusiva/i.test(base.title),
+    // Vaga exclusiva/afirmativa (PcD, pessoas negras etc.), pelo título: só sinalizamos.
+    // O campo `disabilities` da API quer dizer "aceita PcD", não "exclusiva", e não é usado.
+    afirmativa: /afirmativa|exclusiva|\bpcd\b/i.test(base.title),
   };
 }
 
