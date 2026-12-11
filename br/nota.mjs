@@ -18,6 +18,29 @@
 import { bandForScore } from '../lib/score-action.mjs';
 import { normalizar, contemAlgum, termosPresentes, nomeTermo } from './texto.mjs';
 import { classificarFrente } from './frentes.mjs';
+import { parseCv } from './cv.mjs';
+
+/**
+ * Dados do próprio CV usados nos textos dos motivos (curso em andamento,
+ * formação técnica, CNH). Nada de dado pessoal fixo no código: o app público
+ * usa o CV de quem estiver usando.
+ */
+const cacheTracos = new Map();
+export function tracosDoCv(cvTexto) {
+  if (cacheTracos.has(cvTexto)) return cacheTracos.get(cvTexto);
+  const cv = parseCv(cvTexto);
+  const limpa = (t) => t.replace(/\s*\((em andamento|cursando)\)\s*/i, '').trim();
+  const curso = cv.escolaridade.find((e) => /andamento|cursando/i.test(e));
+  const tecnico = cv.escolaridade.find((e) => /t[eé]cnic[oa] em/i.test(e))
+    || (String(cvTexto).match(/T[ée]cnic[oa] em [A-ZÀ-Ú][a-zà-ú]+/) || [])[0];
+  const t = {
+    curso: curso ? limpa(curso).split(',')[0] : null,
+    tecnico: tecnico ? tecnico.split(',')[0].trim() : null,
+    cnh: cv.contatos.cnh || ((String(cvTexto).match(/CNH[^.\n]*/) || [])[0] ?? null),
+  };
+  cacheTracos.set(cvTexto, t);
+  return t;
+}
 
 const DESCONHECIDO = 0.7;
 
@@ -73,6 +96,7 @@ export function avaliarVaga(vaga, cfg, cvs) {
   const cvTexto = cvs[f.cv];
   if (typeof cvTexto !== 'string') throw new Error(`CV base "${f.cv}" não encontrado (frente ${classe.frente})`);
   const cvNorm = normalizar(cvTexto);
+  const tracos = tracosDoCv(cvTexto);
   const titulo = normalizar(vaga.titulo);
   const texto = normalizar(`${vaga.titulo}\n${vaga.descricao}`);
 
@@ -113,18 +137,18 @@ export function avaliarVaga(vaga, cfg, cvs) {
   if (estagio) {
     if (f.estagio_aceito) {
       sNivel = 1;
-      motivos.push('estágio: você cursa ADS (2023–2027), então é elegível');
+      motivos.push(tracos.curso ? `estágio: você cursa ${tracos.curso}, então é elegível` : 'estágio na sua área: confira se a vaga exige matrícula em curso específico');
     } else {
       sNivel = 0.3;
       penalidade += Number(pen.estagio_fora_da_area || 0);
-      alertas.push('estágio desta área costuma exigir matrícula em curso da área (você cursa ADS)');
+      alertas.push(`estágio desta área costuma exigir matrícula em curso da área${tracos.curso ? ` (você cursa ${tracos.curso})` : ''}`);
     }
   } else if (RE_ENTRADA.test(titulo)) {
     sNivel = 1;
     motivos.push('nível de entrada (júnior/assistente/trainee)');
   } else if (RE_TECNICO.test(titulo)) {
     sNivel = 0.9;
-    motivos.push('vaga de nível técnico: você é Técnico em Agropecuária');
+    motivos.push(tracos.tecnico ? `vaga de nível técnico: você é ${tracos.tecnico}` : 'vaga de nível técnico');
   } else {
     sNivel = DESCONHECIDO;
   }
@@ -134,7 +158,7 @@ export function avaliarVaga(vaga, cfg, cvs) {
   motivos.push(vaga.modelo === 'remoto' ? 'remoto' : `${vaga.modelo} em ${vaga.cidade}`);
   if (RE_MOBILIDADE.test(texto)) {
     sLocal = 1;
-    motivos.push('pede CNH, veículo ou viagens: conta a seu favor (CNH B e carro próprio)');
+    motivos.push(`pede CNH, veículo ou viagens: conta a seu favor${tracos.cnh ? ` (CNH ${tracos.cnh.split(' (')[0].replace(/^CNH\s*/i, '')})` : ''}`);
   }
 
   if (vaga.semDescricao) alertas.push('vaga colada sem descrição: a nota usa só o título; cole o texto completo para a nota final');
@@ -142,7 +166,7 @@ export function avaliarVaga(vaga, cfg, cvs) {
   // Alertas com penalidade
   if (RE_SUPERIOR.test(texto) && !RE_CURSANDO.test(texto)) {
     penalidade += Number(pen.superior_completo || 0);
-    alertas.push('pede ensino superior completo (você está cursando ADS)');
+    alertas.push(`pede ensino superior completo${tracos.curso ? ` (você está cursando ${tracos.curso})` : ''}`);
   }
   const anos = anosExigidos(texto);
   if (anos !== null && anos > Number(f.anos_experiencia_max ?? Infinity)) {
