@@ -102,7 +102,10 @@ export function avaliarVaga(vaga, cfg, cvs) {
   const sTitulo = classe.score;
   if (classe.termos.length) motivos.push(`título compatível com ${f.nome} (${classe.termos.join(', ')})`);
   else motivos.push(`título não cita termos de ${f.nome}; veio pela busca da frente`);
-  if (classe.semContexto) alertas.push('não há sinal de agro no título nem na descrição');
+  if (classe.semContexto) {
+    penalidade += Number(pen.sem_contexto_agro || 0);
+    alertas.push('não há sinal de agro no título nem na descrição');
+  }
 
   // 3. Nível
   let sNivel;

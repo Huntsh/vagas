@@ -61,6 +61,7 @@ nota:
     ingles_avancado: 5        # inglês fluente/avançado (não consta no CV)
     tipo_marcado: 10          # banco de talentos ou temporária
     estagio_fora_da_area: 40  # estágio que exige curso que você não faz
+    sem_contexto_agro: 20     # frente agro, mas nada de agro no título nem na descrição
 
 # Uma entrada por frente. A vaga é classificada na frente cujo título combina melhor,
 # e avaliada contra o CV base dessa frente.

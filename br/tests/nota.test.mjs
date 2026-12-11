@@ -126,3 +126,11 @@ test('config: pesos de cada frente precisam somar 100', () => {
 test('nota: CV base ausente gera erro claro', () => {
   assert.throws(() => avaliarVaga(vaga({ titulo: 'QA Júnior' }), cfg, {}), /CV base "cv-geral.md" não encontrado/);
 });
+
+test('nota: vaga sem contexto agro numa frente agro perde 20 pontos', () => {
+  const comAgro = avaliarVaga(vaga({ titulo: 'Analista de Suporte', descricao: 'Suporte a cooperativas do agronegócio.', frentesBusca: ['agtech'] }), cfg, CVS);
+  const semAgro = avaliarVaga(vaga({ titulo: 'Analista de Suporte', descricao: 'Suporte a lojas de e-commerce.', frentesBusca: ['agtech'] }), cfg, CVS);
+  assert.equal(semAgro.componentes.penalidade, -20);
+  assert.ok(semAgro.alertas.includes('não há sinal de agro no título nem na descrição'));
+  assert.ok(comAgro.nota - semAgro.nota >= 20);
+});

@@ -7,6 +7,9 @@
     "node": "^22.13.0 || >=23.4.0"
   },
   "scripts": {
+    "varredura": "node br/varredura.mjs",
+    "status": "node br/status.mjs",
+    "test:br": "node --test \"br/tests/**/*.test.mjs\"",
     "doctor": "node doctor.mjs",
     "ui": "node scripts/ui-server.mjs",
     "or": "node openrouter-runner.mjs",
