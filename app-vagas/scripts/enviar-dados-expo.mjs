@@ -27,8 +27,8 @@ if (n > MAX_PARTES) throw new Error(`dados grandes demais (${comp.length} bytes 
 const dir = join(tmpdir(), `vagas-dados-${process.pid}`);
 mkdirSync(dir, { recursive: true });
 
-function eas(args) {
-  const r = spawnSync(`npx eas-cli@latest ${args.join(' ')}`, { cwd: app, stdio: 'inherit', shell: true, env: { ...process.env, CI: '1' } });
+function eas(args, silencioso = false) {
+  const r = spawnSync(`npx eas-cli@latest ${args.join(' ')}`, { cwd: app, stdio: silencioso ? 'ignore' : 'inherit', shell: true, env: { ...process.env, CI: '1' } });
   return r.status === 0;
 }
 
@@ -43,7 +43,7 @@ try {
       }
     } else {
       // Remove partes que sobraram de um envio anterior maior (ignora se não existir).
-      eas(['env:delete', '--variable-name', nome, '--variable-environment', 'preview', '--non-interactive']);
+      eas(['env:delete', '--variable-name', nome, '--variable-environment', 'preview', '--non-interactive'], true);
     }
   }
   console.log(`✓ dados enviados para a Expo: ${json.length} bytes → ${comp.length} compactados, ${n} parte(s)`);
