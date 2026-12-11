@@ -1,12 +1,12 @@
 // Parser da resposta da API pública do portal Gupy.
 //
-// Reaproveita o normalizeGupyApiJob do career-ops (providers/gupy.mjs) para as
+// Usa as regras de segurança do career-ops (providers/gupy.mjs, cópia sem Node em seguranca.mjs) para as
 // regras de segurança: descarta vagas confidenciais, sem título, sem empresa
 // ou com link fora de https://*.gupy.io. Por cima disso guarda o que a
 // adaptação Brasil precisa: o `id` da vaga (chave de deduplicação), cidade,
 // estado, modelo de trabalho, tipo de contratação e a descrição em texto.
 
-import { normalizeGupyApiJob } from '../../providers/gupy.mjs';
+import { normalizarVagaGupy } from './seguranca.mjs';
 import { limparHtml } from '../texto.mjs';
 
 const MODELO = { remote: 'remoto', hybrid: 'híbrido', 'on-site': 'presencial' };
@@ -32,7 +32,7 @@ export function extrairLinhas(json) {
  * }}
  */
 export function parseVagaGupy(raw) {
-  const base = normalizeGupyApiJob(raw);
+  const base = normalizarVagaGupy(raw);
   if (!base) return null;
   const id = raw.id;
   if (!(typeof id === 'number' || (typeof id === 'string' && id.trim()))) return null;

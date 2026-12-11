@@ -14,7 +14,8 @@ import { CAMINHOS, RAIZ, carregarConfig } from '../config.mjs';
 import { lerStore, parseTracker, atualizarStatus, anexarTracker, STATUS, localTexto } from '../tracker.mjs';
 import { executarVarredura, carregarCvs, dataLocal } from '../varredura.mjs';
 import { isMainModule } from '../../lib/is-main-module.mjs';
-import { prepararCandidatura, gravarKit } from '../candidatura.mjs';
+import { prepararCandidatura } from '../candidatura.mjs';
+import { gravarKit } from '../candidatura-arquivo.mjs';
 import { gerarPerfilGupy, lerCvsBase } from '../perfil-gupy.mjs';
 import { lerListaColada, vagaColada, registrarColadas } from '../colado.mjs';
 

@@ -6,8 +6,6 @@
 //     o texto traz um [colchete] para você completar.
 //   - Nada é enviado: o kit é para você revisar, colar e clicar em Candidatar-se.
 
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { parseCv, evidencias, anoFinal } from './cv.mjs';
 import { normalizar, contemAlgum, termosPresentes, nomeTermo } from './texto.mjs';
 
@@ -15,9 +13,17 @@ const RE_MOBILIDADE = /\b(cnh|habilitacao|veiculo proprio|carro proprio|viage(m|
 
 /** Grafia do termo como aparece no CV ("Jira" em vez de "jira"); senão, o nome da config. */
 function grafia(cvMd, nome) {
-  const escapado = nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const m = cvMd.match(new RegExp(String.raw`(?<![\p{L}\p{N}])` + escapado + String.raw`(?![\p{L}\p{N}])`, 'iu'));
-  return m ? m[0] : nome;
+  // Sem lookbehind nem \p{L}: o motor JS do celular (Hermes) não garante suporte.
+  const alvo = normalizar(nome);
+  const letra = /[a-z0-9]/;
+  for (let i = 0; i + nome.length <= cvMd.length; i++) {
+    const trecho = cvMd.slice(i, i + nome.length);
+    if (normalizar(trecho) !== alvo) continue;
+    const antes = normalizar(cvMd[i - 1] || ' ');
+    const depois = normalizar(cvMd[i + nome.length] || ' ');
+    if (!letra.test(antes) && !letra.test(depois)) return trecho;
+  }
+  return nome;
 }
 
 function lista(itens) {
@@ -125,13 +131,4 @@ export function kitEmMarkdown(kit) {
   }
   L.push('## Checklist', '', ...kit.checklist.map((c) => `- [ ] ${c}`), '');
   return L.join('\n');
-}
-
-/** Grava o kit em data/candidaturas/<fonte>-<id>.md e devolve o caminho. */
-export function gravarKit(dirDados, kit) {
-  const dir = join(dirDados, 'candidaturas');
-  mkdirSync(dir, { recursive: true });
-  const arq = join(dir, `${kit.chave.replace(/[^a-z0-9]+/gi, '-')}.md`);
-  writeFileSync(arq, kitEmMarkdown(kit));
-  return arq;
 }

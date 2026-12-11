@@ -7,10 +7,16 @@ const ENTIDADES = {
 };
 
 /** Minúsculas, sem acento e com espaços colapsados. */
+const ACENTOS = { á: 'a', à: 'a', â: 'a', ã: 'a', ä: 'a', é: 'e', è: 'e', ê: 'e', ë: 'e', í: 'i', ì: 'i', î: 'i', ï: 'i',
+  ó: 'o', ò: 'o', ô: 'o', õ: 'o', ö: 'o', ú: 'u', ù: 'u', û: 'u', ü: 'u', ç: 'c', ñ: 'n' };
+// No celular (Hermes) String.prototype.normalize pode faltar ou não decompor acentos.
+const TEM_NFD = (() => { try { return 'á'.normalize('NFD').length === 2; } catch { return false; } })();
+const semAcento = TEM_NFD
+  ? (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '')
+  : (s) => s.toLowerCase().replace(/[áàâãäéèêëíìîïóòôõöúùûüçñ]/g, (c) => ACENTOS[c]);
+
 export function normalizar(texto) {
-  return String(texto ?? '')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+  return semAcento(String(texto ?? ''))
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim();

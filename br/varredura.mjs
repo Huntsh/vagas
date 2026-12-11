@@ -8,19 +8,15 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { carregarConfig, CAMINHOS, RAIZ } from './config.mjs';
 import { FONTES } from './fontes/index.mjs';
-import { filtroAnuncioTeste, filtroIdade, filtroSenioridade, filtroLocalizacao } from './filtros.mjs';
-import { avaliarVaga } from './nota.mjs';
+import { registrarNoStore, motivoDescarte } from './registro.mjs';
+import { dataLocal } from './datas.mjs';
 import {
   lerStore, gravarStore, chaveVaga, linhaPipeline, anexarPipeline, anexarTracker,
 } from './tracker.mjs';
 import { gerarRelatorio } from './relatorio.mjs';
 import { isMainModule } from '../lib/is-main-module.mjs';
 
-/** Data local no formato AAAA-MM-DD (não UTC: a varredura das 22h é do mesmo dia). */
-export function dataLocal(d = new Date()) {
-  const p = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
+export { dataLocal, motivoDescarte };
 
 /** Lê os CVs base citados pelas frentes. Falta de arquivo vira erro com instrução. */
 export function carregarCvs(cfg, raiz = RAIZ) {
@@ -35,22 +31,6 @@ export function carregarCvs(cfg, raiz = RAIZ) {
     cvs[f.cv] = readFileSync(arq, 'utf8');
   }
   return cvs;
-}
-
-/**
- * Filtros eliminatórios, nesta ordem. Devolve o motivo do descarte ou null.
- * O motivo começa pela categoria (teste, idade, senioridade, localização).
- */
-export function motivoDescarte(vaga, cfg, hoje) {
-  const t = filtroAnuncioTeste(vaga, cfg);
-  if (t.descartar) return `teste: ${t.motivo}`;
-  const i = filtroIdade(vaga, cfg, hoje);
-  if (i.descartar) return `idade: ${i.motivo}`;
-  const s = filtroSenioridade(vaga.titulo, cfg);
-  if (s.descartar) return `senioridade: ${s.termo}`;
-  const l = filtroLocalizacao(vaga, cfg);
-  if (!l.aceita) return `localização: ${l.motivo}`;
-  return null;
 }
 
 /**
@@ -86,41 +66,13 @@ export async function executarVarredura({
  */
 export function registrarVagas({ vagas, cfg, cvs, caminhos = CAMINHOS, hoje = dataLocal(), substituir = () => false }) {
   const store = lerStore(caminhos.vagas);
-  const repetidas = [];
-  const paraAvaliar = [];
-  const vistas = new Set();
-  for (const vaga of vagas) {
-    const chave = chaveVaga(vaga);
-    if (vistas.has(chave)) continue;
-    vistas.add(chave);
-    const atual = store.vagas[chave];
-    if (!atual) paraAvaliar.push({ vaga, nova: true });
-    else if (substituir(vaga, atual)) paraAvaliar.push({ vaga, nova: false });
-    else repetidas.push({ chave, vaga, entrada: atual });
-  }
-
-  const avaliadas = [];
-  const atualizadas = [];
-  const descartadas = [];
-  for (const { vaga, nova } of paraAvaliar) {
-    const chave = chaveVaga(vaga);
-    const motivo = motivoDescarte(vaga, cfg, hoje);
-    if (motivo) {
-      store.vagas[chave] = { status: 'descartada', motivo, vistaEm: hoje, titulo: vaga.titulo, empresa: vaga.empresa };
-      descartadas.push({ motivo, vaga });
-      continue;
-    }
-    const aval = avaliarVaga(vaga, cfg, cvs);
-    store.vagas[chave] = { status: 'avaliada', vistaEm: hoje, vaga, aval };
-    (nova ? avaliadas : atualizadas).push({ vaga, aval });
-  }
-
-  avaliadas.sort((a, b) => b.aval.nota - a.aval.nota);
+  const r = registrarNoStore(store, vagas, { cfg, cvs, hoje, substituir });
+  const { avaliadas, atualizadas } = r;
   anexarPipeline(caminhos.pipeline, avaliadas.map(({ vaga, aval }) => linhaPipeline(vaga, aval)), hoje);
   const minima = Number(cfg.nota?.tracker_minima ?? 60);
   const noTracker = anexarTracker(caminhos.tracker, [...avaliadas, ...atualizadas].filter((i) => i.aval.nota >= minima), hoje);
   gravarStore(caminhos.vagas, store);
-  return { novas: paraAvaliar.filter((x) => x.nova).length, avaliadas, atualizadas, descartadas, repetidas, noTracker };
+  return { ...r, noTracker };
 }
 
 /** O relatório do dia junta todas as vagas avaliadas hoje, de qualquer fonte. */
