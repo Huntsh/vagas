@@ -1,0 +1,90 @@
+{
+  "data": [
+    {
+      "id": 12920492,
+      "name": "Analista de Testes e QA Júnior",
+      "applicationDeadline": "2026-12-31T00:00:00.000Z",
+      "description": "<p>Sobre a empresa:&nbsp;fintech de pagamentos.</p><h3>Requisitos</h3><ul><li>Conhecimento em Postman e Jira</li><li>Desejável Cypress</li></ul>",
+      "careerPageName": "Empresa Teste QA",
+      "careerPageLogo": "https://attachments.gupy.io/production/companies/1/logo.png",
+      "careerPageUrl": "",
+      "type": "vacancy_type_effective",
+      "publishedDate": "2026-11-19T13:31:56.601Z",
+      "workplaceType": "remote",
+      "city": "",
+      "state": "",
+      "jobUrl": "https://empresateste.gupy.io/job/eyJqb2JJZCI6MTI5MjA0OTJ9?jobBoardSource=gupy_portal",
+      "disabilities": false
+    },
+    {
+      "id": 12756316,
+      "name": "Técnico Agrícola de Campo",
+      "applicationDeadline": null,
+      "description": "Atendimento a produtores rurais na região. Necessário CNH B e disponibilidade para viagens.",
+      "careerPageName": "Cooperativa Exemplo",
+      "careerPageLogo": "https://attachments.gupy.io/production/companies/2/logo.png",
+      "careerPageUrl": "",
+      "type": "vacancy_type_effective",
+      "publishedDate": "2026-10-20T20:03:57.541Z",
+      "workplaceType": "on-site",
+      "city": "Pelotas",
+      "state": "Rio Grande do Sul",
+      "jobUrl": "https://cooperativaexemplo.gupy.io/job/eyJqb2JJZCI6MTI3NTYzMTZ9?jobBoardSource=gupy_portal",
+      "disabilities": false
+    },
+    {
+      "id": 12756316,
+      "name": "Técnico Agrícola de Campo (repetida)",
+      "description": "Mesmo ID da anterior.",
+      "careerPageName": "Cooperativa Exemplo",
+      "type": "vacancy_type_effective",
+      "publishedDate": "2026-10-20T20:03:57.541Z",
+      "workplaceType": "on-site",
+      "city": "Pelotas",
+      "state": "Rio Grande do Sul",
+      "jobUrl": "https://cooperativaexemplo.gupy.io/job/repetida"
+    },
+    {
+      "id": 11111111,
+      "name": "Assistente Administrativo",
+      "description": "Vaga confidencial.",
+      "careerPageName": "Confidencial",
+      "type": "vacancy_type_effective",
+      "workplaceType": "on-site",
+      "city": "Pelotas",
+      "state": "Rio Grande do Sul",
+      "jobUrl": "https://vagasconfidenciais.gupy.io/job/abc"
+    },
+    {
+      "id": 22222222,
+      "name": "Link fora da Gupy",
+      "description": "",
+      "careerPageName": "Empresa Suspeita",
+      "type": "vacancy_type_effective",
+      "workplaceType": "remote",
+      "jobUrl": "https://exemplo-malicioso.com/job/1"
+    },
+    {
+      "name": "Vaga sem ID",
+      "description": "",
+      "careerPageName": "Empresa Sem ID",
+      "type": "vacancy_type_effective",
+      "workplaceType": "remote",
+      "jobUrl": "https://semid.gupy.io/job/1"
+    },
+    {
+      "id": 33333333,
+      "name": "Estágio em Qualidade (QA) - Vaga afirmativa para pessoas negras",
+      "description": "Cursando Análise e Desenvolvimento de Sistemas.",
+      "careerPageName": "Empresa Afirmativa",
+      "type": "vacancy_type_internship",
+      "publishedDate": "data-invalida",
+      "workplaceType": "remote",
+      "city": "",
+      "state": "",
+      "jobUrl": "https://empresaafirmativa.gupy.io/job/xyz",
+      "badges": { "isPWD": false }
+    }
+  ],
+  "pagination": { "total": 7, "limit": 100, "offset": 0 }
+}
