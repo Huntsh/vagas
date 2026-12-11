@@ -114,6 +114,24 @@ npm run status -- gupy:12920492 entrevista # pelo ID da vaga
 
 Também dá para editar a coluna Status direto em `data/applications.md`. A varredura só acrescenta linhas novas e nunca reescreve as que já existem.
 
+### App para celular (Android): "Vagas"
+
+A pasta `app-vagas/` tem um app Expo que faz tudo sozinho no celular: busca na Gupy (com as mesmas boas maneiras do PC), filtros, nota, kit de candidatura, colar vagas, texto do perfil Gupy e status das candidaturas. Ele usa **o mesmo código** de `br/`: `br/tests/nucleo.test.mjs` garante que esses módulos não dependam de Node.
+
+**Gerar o APK** (no PC, sem serviço de build na nuvem):
+
+```bash
+cd app-vagas
+npm install          # só na primeira vez
+npm run apk          # embute seus dados e gera dist/Vagas.apk
+```
+
+Precisa do Android SDK e do JDK que vêm com o Android Studio. O build roda numa cópia em `C:\vagas-build`, porque caminhos com acento ou espaço quebram as ferramentas nativas do Android. Para instalar, copie o `dist/Vagas.apk` para o celular e abra (o Android pede para permitir "instalar apps desconhecidos").
+
+**Seus dados vão dentro do APK.** `npm run dados` (chamado pelo `npm run apk`) gera `app-vagas/src/dados-pessoais.json` com a config, os CVs base, as vagas e os status do PC. O arquivo fica fora do git, e o APK também: não compartilhe o APK.
+
+**Sincronizar com o PC:** no PC, rode `npm run painel -- --celular`. O terminal mostra o endereço na rede de casa e um código de pareamento (guardado em `data/celular.json`; apague o arquivo para gerar outro). No app, abra Ajustes, coloque endereço e código e toque em Sincronizar. O celular manda as vagas novas e as mudanças de status, e recebe tudo o que o PC tem; uma mudança de status feita no celular vence. Só as rotas `/api/celular/*` aceitam conexões da rede, e só com o código (5 erros seguidos bloqueiam por 1 minuto). A página do painel continua só no PC. A conexão é HTTP na rede local, então use só em Wi-Fi de confiança e permita o Node.js apenas em redes privadas no firewall do Windows.
+
 ### Testes
 
 ```bash
@@ -206,7 +224,8 @@ Ficam fora do git (ver `.gitignore`):
 - `cv-geral.md` e `cv-agro.md`;
 - `config/profile.yml` e `config/busca.yml`;
 - `data/` (tracker, pipeline, cache, `vagas.json`, kits de candidatura e `perfil-gupy.md`);
-- `reports/`.
+- `reports/`;
+- `app-vagas/src/dados-pessoais.json` e `app-vagas/dist/` (o APK tem seus dados).
 
 No git ficam só os arquivos de exemplo, com dados fictícios.
 
@@ -232,7 +251,14 @@ br/
   tracker.mjs          data/vagas.json, pipeline.md, applications.md
   relatorio.mjs        reports/AAAA-MM-DD.md
   texto.mjs            normalização e busca de termos
+  registro.mjs         filtros + nota + deduplicação em memória (PC e app)
+  colado-texto.mjs     leitura de vagas coladas (PC e app)
+  perfil.mjs           texto do perfil Gupy (PC e app)
+  gupy/busca.mjs       busca com cache injetável (PC e app); gupy/seguranca.mjs: regras do career-ops
+  painel/celular.mjs   sincronização com o app (modo celular)
   tests/               node --test (npm run test:br)
+
+app-vagas/             app Android (Expo): App.js, src/telas, src/componentes, scripts/
 ```
 
 ## Próximas fases
