@@ -137,6 +137,8 @@ export function avaliarVaga(vaga, cfg, cvs) {
     motivos.push('pede CNH, veículo ou viagens: conta a seu favor (CNH B e carro próprio)');
   }
 
+  if (vaga.semDescricao) alertas.push('vaga colada sem descrição: a nota usa só o título; cole o texto completo para a nota final');
+
   // Alertas com penalidade
   if (RE_SUPERIOR.test(texto) && !RE_CURSANDO.test(texto)) {
     penalidade += Number(pen.superior_completo || 0);
@@ -177,8 +179,10 @@ export function avaliarVaga(vaga, cfg, cvs) {
     frenteNome: f.nome,
     cv: f.cv,
     nota,
-    destaque: nota >= Number(cfg.nota?.destaque ?? 80),
-    recomendacao: rec.texto,
+    // Sem descrição a nota é só pelo título: provisória e nunca em destaque.
+    provisoria: Boolean(vaga.semDescricao),
+    destaque: !vaga.semDescricao && nota >= Number(cfg.nota?.destaque ?? 80),
+    recomendacao: vaga.semDescricao ? 'Nota provisória: cole o texto completo da vaga' : rec.texto,
     faixa: rec.faixa,
     componentes,
     motivos,

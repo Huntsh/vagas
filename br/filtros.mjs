@@ -46,10 +46,13 @@ export function filtroLocalizacao(vaga, cfg) {
   const estadoOk = !vaga.estado || normalizar(vaga.estado) === normalizar(loc.estado);
   if (naCidade && estadoOk) return { aceita: true, motivo: `${vaga.modelo} em ${vaga.cidade}` };
   const onde = [vaga.cidade, vaga.estado].filter(Boolean).join('/') || 'local não informado';
+  if (vaga.modeloInformado === false) {
+    return { aceita: false, motivo: `modelo de trabalho não informado e local fora das cidades aceitas (${onde}); se for remoto, cole de novo com "Remoto" no local` };
+  }
   return { aceita: false, motivo: `${vaga.modelo} fora das cidades aceitas (${onde})` };
 }
 
-const UF_POR_ESTADO = {
+export const UF_POR_ESTADO = {
   acre: 'AC', alagoas: 'AL', amapa: 'AP', amazonas: 'AM', bahia: 'BA', ceara: 'CE', 'distrito federal': 'DF',
   'espirito santo': 'ES', goias: 'GO', maranhao: 'MA', 'mato grosso': 'MT', 'mato grosso do sul': 'MS',
   'minas gerais': 'MG', para: 'PA', paraiba: 'PB', parana: 'PR', pernambuco: 'PE', piaui: 'PI',

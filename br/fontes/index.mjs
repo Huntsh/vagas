@@ -5,8 +5,8 @@
 // A partir daí filtros, nota, tracker e relatório não mudam.
 //
 // Fase 1: gupy.
-// Fase 3 (planejada): `linkedin-colado`, que lê alertas do LinkedIn colados
-//   como texto em um arquivo local (sem scraping do LinkedIn).
+// Vagas coladas (LinkedIn, Agrobase, qualquer site) não são uma fonte de busca:
+//   entram por br/colado.mjs (npm run colar / painel), sem acessar site nenhum.
 // Fase 4 (planejada): outras fontes (Indeed, Vagas.com, sites de empresas da
 //   região), só onde houver forma permitida (API pública/feed/robots.txt).
 

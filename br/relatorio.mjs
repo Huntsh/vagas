@@ -11,9 +11,11 @@ import { celula, localTexto } from './tracker.mjs';
  *   destaque: number, detalheMinimo: number
  * }} p
  */
+const linkMd = (texto, url) => (url ? `[${texto}](${url})` : texto);
+
 export function gerarRelatorio({ data, itens, execucao, destaque, detalheMinimo }) {
   const ord = [...itens].sort((a, b) => b.aval.nota - a.aval.nota || a.vaga.titulo.localeCompare(b.vaga.titulo));
-  const top = ord.filter((i) => i.aval.nota >= destaque);
+  const top = ord.filter((i) => i.aval.destaque);
   const porFrente = {};
   for (const { aval } of ord) porFrente[aval.frenteNome] = (porFrente[aval.frenteNome] || 0) + 1;
   const porMotivo = {};
@@ -30,7 +32,8 @@ export function gerarRelatorio({ data, itens, execucao, destaque, detalheMinimo 
   L.push(`- Avaliadas hoje: **${ord.length}** · em destaque (≥ ${destaque}%): **${top.length}**`);
   if (Object.keys(porFrente).length) L.push(`- Por frente: ${Object.entries(porFrente).map(([f, n]) => `${f} (${n})`).join(' · ')}`);
   L.push(`- Última execução: ${execucao.encontradas} vagas encontradas, ${execucao.novas} novas; descartadas: ${descTxt}`);
-  L.push(`- Requisições à Gupy: ${execucao.requisicoes} (mais ${execucao.doCache} respostas do cache) · config: \`${execucao.config}\``);
+  if (execucao.fonte === 'colagem') L.push('- Origem da última execução: vagas coladas por você (nenhum site foi acessado)');
+  else L.push(`- Requisições à Gupy: ${execucao.requisicoes} (mais ${execucao.doCache} respostas do cache) · config: \`${execucao.config}\``);
   if (execucao.erros.length) {
     L.push('', '### ⚠️ Falhas na busca', '');
     for (const e of execucao.erros) L.push(`- ${e}`);
@@ -39,7 +42,7 @@ export function gerarRelatorio({ data, itens, execucao, destaque, detalheMinimo 
   L.push('', `## ⭐ Destaques (≥ ${destaque}%)`, '');
   if (!top.length) L.push('_Nenhuma vaga em destaque hoje._');
   for (const { vaga, aval } of top) {
-    L.push(`- **${aval.nota}%** [${vaga.titulo}](${vaga.url}) · ${vaga.empresa} · ${localTexto(vaga)} · ${aval.frenteNome} · CV base: \`${aval.cv}\``);
+    L.push(`- **${aval.nota}%** ${linkMd(vaga.titulo, vaga.url)} · ${vaga.empresa} · ${localTexto(vaga)} · ${aval.frenteNome} · CV base: \`${aval.cv}\``);
   }
 
   L.push('', '## Todas as vagas avaliadas', '');
@@ -50,7 +53,7 @@ export function gerarRelatorio({ data, itens, execucao, destaque, detalheMinimo 
     for (const { vaga, aval } of ord) {
       const marca = aval.destaque ? '⭐ ' : '';
       const extras = aval.marcacoes.length ? ` (${aval.marcacoes.join('; ')})` : '';
-      L.push(`| ${marca}${aval.nota}% | [${celula(vaga.titulo)}](${vaga.url}) | ${celula(vaga.empresa)} | ${celula(localTexto(vaga))} | ${aval.frente} | ${celula(aval.recomendacao + extras)} |`);
+      L.push(`| ${marca}${aval.nota}% | ${linkMd(celula(vaga.titulo), vaga.url)} | ${celula(vaga.empresa)} | ${celula(localTexto(vaga))} | ${aval.frente} | ${celula(aval.recomendacao + extras)} |`);
     }
   }
 
@@ -67,7 +70,7 @@ export function gerarRelatorio({ data, itens, execucao, destaque, detalheMinimo 
       if (aval.alertas.length) L.push(`- **Alertas:** ${aval.alertas.join('; ')}`);
       if (aval.marcacoes.length) L.push(`- **Marcações:** ${aval.marcacoes.join('; ')}`);
       L.push(`- **O que falta para ficar mais competitivo:** ${aval.faltas.length ? aval.faltas.join('; ') : 'nada do vocabulário da frente; confira a descrição completa'}`);
-      L.push(`- **Link:** ${vaga.url}`);
+      L.push(`- **Link:** ${vaga.url || '(colada sem link)'}`);
     }
   }
   return L.join('\n') + '\n';

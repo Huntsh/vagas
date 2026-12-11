@@ -11,7 +11,7 @@ import { FONTES } from './fontes/index.mjs';
 import { filtroAnuncioTeste, filtroIdade, filtroSenioridade, filtroLocalizacao } from './filtros.mjs';
 import { avaliarVaga } from './nota.mjs';
 import {
-  lerStore, gravarStore, separarNovas, chaveVaga, linhaPipeline, anexarPipeline, anexarTracker,
+  lerStore, gravarStore, chaveVaga, linhaPipeline, anexarPipeline, anexarTracker,
 } from './tracker.mjs';
 import { gerarRelatorio } from './relatorio.mjs';
 import { isMainModule } from '../lib/is-main-module.mjs';
@@ -72,41 +72,70 @@ export async function executarVarredura({
   }
   execucao.encontradas = todas.length;
 
-  const store = lerStore(caminhos.vagas);
-  const novas = separarNovas(todas, store);
-  execucao.novas = novas.length;
+  const reg = registrarVagas({ vagas: todas, cfg, cvs, caminhos, hoje });
+  execucao.novas = reg.novas;
+  execucao.descartadas = reg.descartadas;
+  const { arqRelatorio, itensHoje } = gravarRelatorioDoDia({ cfg, caminhos, hoje, execucao });
+  return { execucao, avaliadasAgora: reg.avaliadas, noTracker: reg.noTracker, arqRelatorio, itensHoje };
+}
 
-  const avaliadasAgora = [];
-  for (const vaga of novas) {
+/**
+ * Filtra, avalia e registra vagas (de qualquer fonte) em vagas.json, pipeline e tracker.
+ * `substituir(vaga, entradaAtual)` permite reavaliar uma vaga já vista (ex.: um
+ * alerta colado sem descrição que depois recebe o texto completo).
+ */
+export function registrarVagas({ vagas, cfg, cvs, caminhos = CAMINHOS, hoje = dataLocal(), substituir = () => false }) {
+  const store = lerStore(caminhos.vagas);
+  const repetidas = [];
+  const paraAvaliar = [];
+  const vistas = new Set();
+  for (const vaga of vagas) {
+    const chave = chaveVaga(vaga);
+    if (vistas.has(chave)) continue;
+    vistas.add(chave);
+    const atual = store.vagas[chave];
+    if (!atual) paraAvaliar.push({ vaga, nova: true });
+    else if (substituir(vaga, atual)) paraAvaliar.push({ vaga, nova: false });
+    else repetidas.push({ chave, vaga, entrada: atual });
+  }
+
+  const avaliadas = [];
+  const atualizadas = [];
+  const descartadas = [];
+  for (const { vaga, nova } of paraAvaliar) {
     const chave = chaveVaga(vaga);
     const motivo = motivoDescarte(vaga, cfg, hoje);
     if (motivo) {
       store.vagas[chave] = { status: 'descartada', motivo, vistaEm: hoje, titulo: vaga.titulo, empresa: vaga.empresa };
-      execucao.descartadas.push({ motivo, vaga });
+      descartadas.push({ motivo, vaga });
       continue;
     }
     const aval = avaliarVaga(vaga, cfg, cvs);
     store.vagas[chave] = { status: 'avaliada', vistaEm: hoje, vaga, aval };
-    avaliadasAgora.push({ vaga, aval });
+    (nova ? avaliadas : atualizadas).push({ vaga, aval });
   }
 
-  avaliadasAgora.sort((a, b) => b.aval.nota - a.aval.nota);
-  anexarPipeline(caminhos.pipeline, avaliadasAgora.map(({ vaga, aval }) => linhaPipeline(vaga, aval)), hoje);
+  avaliadas.sort((a, b) => b.aval.nota - a.aval.nota);
+  anexarPipeline(caminhos.pipeline, avaliadas.map(({ vaga, aval }) => linhaPipeline(vaga, aval)), hoje);
   const minima = Number(cfg.nota?.tracker_minima ?? 60);
-  const noTracker = anexarTracker(caminhos.tracker, avaliadasAgora.filter((i) => i.aval.nota >= minima), hoje);
+  const noTracker = anexarTracker(caminhos.tracker, [...avaliadas, ...atualizadas].filter((i) => i.aval.nota >= minima), hoje);
   gravarStore(caminhos.vagas, store);
+  return { novas: paraAvaliar.filter((x) => x.nova).length, avaliadas, atualizadas, descartadas, repetidas, noTracker };
+}
 
-  // O relatório do dia junta todas as execuções de hoje.
+/** O relatório do dia junta todas as vagas avaliadas hoje, de qualquer fonte. */
+export function gravarRelatorioDoDia({ cfg, caminhos = CAMINHOS, hoje = dataLocal(), execucao }) {
+  const store = lerStore(caminhos.vagas);
   const itensHoje = Object.values(store.vagas)
     .filter((e) => e.status === 'avaliada' && e.vistaEm === hoje)
     .map(({ vaga, aval }) => ({ vaga, aval }));
   const destaque = Number(cfg.nota?.destaque ?? 80);
+  const minima = Number(cfg.nota?.tracker_minima ?? 60);
   const md = gerarRelatorio({ data: hoje, itens: itensHoje, execucao, destaque, detalheMinimo: minima });
   mkdirSync(caminhos.relatorios, { recursive: true });
   const arqRelatorio = join(caminhos.relatorios, `${hoje}.md`);
   writeFileSync(arqRelatorio, md);
-
-  return { execucao, avaliadasAgora, noTracker, arqRelatorio, itensHoje };
+  return { arqRelatorio, itensHoje };
 }
 
 async function main() {
