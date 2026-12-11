@@ -3,7 +3,7 @@
 //
 //   npm run apk
 //
-// Compila numa cópia em C:\vagas-build: caminhos com acento/espaço ("Área de
+// Compila numa cópia em C:\v\a (nomes curtos): caminhos com acento/espaço ("Área de
 // Trabalho") quebram ferramentas nativas do Android, e o OneDrive não precisa
 // sincronizar gigabytes de arquivos de build. O APK final volta para
 // app-vagas/dist/Vagas.apk (fora do git: ele contém seus dados).
@@ -15,8 +15,8 @@ import { spawnSync } from 'node:child_process';
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const raiz = resolve(app, '..');
-const destino = process.env.VAGAS_BUILD_DIR || 'C:\\vagas-build';
-const appBuild = join(destino, 'app-vagas');
+const destino = process.env.VAGAS_BUILD_DIR || 'C:\\v';
+const appBuild = join(destino, 'a'); // nomes curtos: o C++ do Android esbarra no limite de 260 caracteres do Windows
 const javaHome = process.env.JAVA_HOME_VAGAS || 'C:\\Program Files\\Android\\Android Studio\\jbr';
 const androidHome = process.env.ANDROID_HOME || join(process.env.LOCALAPPDATA || '', 'Android', 'Sdk');
 const abis = process.env.VAGAS_ABIS || 'arm64-v8a';
