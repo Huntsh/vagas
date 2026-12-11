@@ -31,7 +31,7 @@ test('varredura: filtra, avalia, grava pipeline/tracker/relatório e não repete
     const r = await executarVarredura({ cfg: cfgExemplo(), cvs: CVS, fontes: fonteFalsa(VAGAS), caminhos, hoje: '2026-12-11', log: () => {} });
     assert.equal(r.execucao.novas, 5);
     assert.deepEqual(r.execucao.descartadas.map((d) => d.motivo), [
-      'senioridade (pleno)', 'localização: presencial fora das cidades aceitas (Canguçu/Rio Grande do Sul)',
+      'senioridade: pleno', 'localização: presencial fora das cidades aceitas (Canguçu/Rio Grande do Sul)',
     ]);
     assert.deepEqual(r.avaliadasAgora.map((i) => i.vaga.id), ['1', '3', '5']); // ordenado pela nota
 
@@ -46,7 +46,7 @@ test('varredura: filtra, avalia, grava pipeline/tracker/relatório e não repete
     const rel = readFileSync(r.arqRelatorio, 'utf8');
     assert.match(rel, /^# Varredura de vagas: 2026-12-11/);
     assert.match(rel, /Avaliadas hoje: \*\*3\*\*/);
-    assert.match(rel, /1 descartadas por senioridade, 1 por localização/);
+    assert.match(rel, /descartadas: 1 por senioridade, 1 por localização/);
     assert.match(rel, /## ⭐ Destaques/);
     assert.match(rel, /HTTP 500/);
     assert.ok(rel.indexOf('Analista de QA Júnior') < rel.indexOf('Analista de Suporte'));

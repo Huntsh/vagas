@@ -16,8 +16,12 @@ export function gerarRelatorio({ data, itens, execucao, destaque, detalheMinimo 
   const top = ord.filter((i) => i.aval.nota >= destaque);
   const porFrente = {};
   for (const { aval } of ord) porFrente[aval.frenteNome] = (porFrente[aval.frenteNome] || 0) + 1;
-  const sen = execucao.descartadas.filter((d) => d.motivo.startsWith('senioridade')).length;
-  const loc = execucao.descartadas.length - sen;
+  const porMotivo = {};
+  for (const d of execucao.descartadas) {
+    const cat = d.motivo.split(':')[0];
+    porMotivo[cat] = (porMotivo[cat] || 0) + 1;
+  }
+  const descTxt = Object.entries(porMotivo).map(([c, n]) => `${n} por ${c}`).join(', ') || 'nenhuma descartada';
 
   const L = [];
   L.push(`# Varredura de vagas: ${data}`, '');
@@ -25,7 +29,7 @@ export function gerarRelatorio({ data, itens, execucao, destaque, detalheMinimo 
   L.push('## Resumo', '');
   L.push(`- Avaliadas hoje: **${ord.length}** · em destaque (≥ ${destaque}%): **${top.length}**`);
   if (Object.keys(porFrente).length) L.push(`- Por frente: ${Object.entries(porFrente).map(([f, n]) => `${f} (${n})`).join(' · ')}`);
-  L.push(`- Última execução: ${execucao.encontradas} vagas encontradas, ${execucao.novas} novas, ${sen} descartadas por senioridade, ${loc} por localização`);
+  L.push(`- Última execução: ${execucao.encontradas} vagas encontradas, ${execucao.novas} novas; descartadas: ${descTxt}`);
   L.push(`- Requisições à Gupy: ${execucao.requisicoes} (mais ${execucao.doCache} respostas do cache) · config: \`${execucao.config}\``);
   if (execucao.erros.length) {
     L.push('', '### ⚠️ Falhas na busca', '');

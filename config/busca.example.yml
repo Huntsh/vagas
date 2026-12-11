@@ -25,6 +25,10 @@ localizacao:
   remoto: true
 
 filtros:
+  # Vagas publicadas há mais dias que isto são descartadas (a Gupy mantém anúncios antigos no ar).
+  idade_maxima_dias: 60
+  # Anúncios de teste da própria plataforma: empresa com estes termos no nome é descartada.
+  empresas_de_teste: [teste, testes, homologacao]
   # Vagas cujo TÍTULO tem um destes termos são descartadas,
   # a menos que o título também diga júnior/estágio/trainee (ex.: "QA Jr/Pl").
   senioridade_excluida:
@@ -38,6 +42,11 @@ filtros:
     - coordenacao
     - gerente
     - gerencia
+    - manager
+    - head
+    - lider
+    - lead
+    - mid level|mid-level
   senioridade_aceita_no_titulo:
     - junior
     - jr
@@ -154,7 +163,7 @@ frentes:
       - agricola
       - agronegocio
     # Sem nenhum destes termos no título/descrição, a nota de título é multiplicada por fator_sem_contexto.
-    contexto: [agro, agricola, agronegocio, agropecuaria, rural, produtor, produtores, fazenda, lavoura, safra, campo, engenho, engenhos, usina, cooperativa, grãos, pecuaria, agronomia]
+    contexto: [agro, agricola, agronegocio, agropecuaria, rural, produtor, produtores, fazenda, lavoura, safra, engenho, engenhos, usina, cooperativa, grãos, pecuaria, agronomia]
     fator_sem_contexto: 0.3
     estagio_aceito: false
     anos_experiencia_max: 4
@@ -213,7 +222,7 @@ frentes:
       - agricola
       - agro
     # Sem nenhum destes termos no título/descrição, a nota de título é multiplicada por fator_sem_contexto.
-    contexto: [agro, agricola, agronegocio, agropecuaria, rural, produtor, produtores, fazenda, lavoura, safra, campo, engenho, engenhos, usina, cooperativa, grãos, pecuaria, agronomia]
+    contexto: [agro, agricola, agronegocio, agropecuaria, rural, produtor, produtores, fazenda, lavoura, safra, engenho, engenhos, usina, cooperativa, grãos, pecuaria, agronomia]
     fator_sem_contexto: 0.6
     estagio_aceito: false
     anos_experiencia_max: 4

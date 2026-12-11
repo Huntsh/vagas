@@ -62,3 +62,59 @@ test('localização: remoto pode ser desligado na config', () => {
   c.localizacao.remoto = false;
   assert.equal(filtroLocalizacao(vaga({ modelo: 'remoto' }), c).aceita, false);
 });
+
+// ── Casos tirados da primeira varredura real (2026-12-11) ───────────────────
+import { filtroAnuncioTeste, filtroIdade, localNoTitulo } from '../filtros.mjs';
+
+test('senioridade: head, manager, líder e mid-level também são descartados', () => {
+  for (const titulo of ['Head of Customer Success', 'Enterprise Customer Success Manager (Expansão)', 'Líder de Suporte', 'Tech Lead QA', 'Mid-Level UiPath Test Automation Developer']) {
+    assert.equal(filtroSenioridade(titulo, cfg).descartar, true, titulo);
+  }
+});
+
+test('anúncio de teste: descarta empresas e títulos de teste da plataforma', () => {
+  for (const [titulo, empresa] of [
+    ['Teste Vaga CR - Bondy', 'Homologação - Vagas'],
+    ['Consultor RH - Entrevista Ativa - TESTE', 'VAGAS TESTES BONDY'],
+    ['Teste correcao 21-12-23 (CÓPIA)', 'Vaga teste Senior'],
+    ['Analista de Teste', 'Testes Jobs'],
+    ['Analista (CÓPIA)', 'Empresa Real'],
+  ]) {
+    assert.equal(filtroAnuncioTeste(vaga({ titulo, empresa }), cfg).descartar, true, `${titulo} / ${empresa}`);
+  }
+});
+
+test('anúncio de teste: mantém vagas reais de testes de software', () => {
+  for (const titulo of ['Analista de Teste', 'Analista de Testes e QA Júnior', 'Teste de Software Júnior']) {
+    assert.equal(filtroAnuncioTeste(vaga({ titulo, empresa: 'Cresol' }), cfg).descartar, false, titulo);
+  }
+});
+
+test('idade: descarta anúncio com mais de idade_maxima_dias; sem data mantém', () => {
+  assert.equal(filtroIdade(vaga({ publicadaEm: '2021-09-15' }), cfg, '2026-12-11').descartar, true);
+  assert.equal(filtroIdade(vaga({ publicadaEm: '2026-10-12' }), cfg, '2026-12-11').descartar, false); // 60 dias
+  assert.equal(filtroIdade(vaga({ publicadaEm: '2026-10-11' }), cfg, '2026-12-11').descartar, true); // 61 dias
+  assert.equal(filtroIdade(vaga({ publicadaEm: null }), cfg, '2026-12-11').descartar, false);
+  assert.match(filtroIdade(vaga({ publicadaEm: '2021-09-15' }), cfg, '2026-12-11').motivo, /publicada há \d+ dias/);
+});
+
+test('local no título: reconhece sigla de estado e frases de local', () => {
+  assert.equal(localNoTitulo('ASSISTENTE TÉCNICO DE VENDAS (ATV) - SEDE EM BOM JESUS / URUÇUI/PI'), 'PI');
+  assert.equal(localNoTitulo('CONSULTOR(A) TÉCNICO(A) COMERCIAL - ARAXÁ MG'), 'MG');
+  assert.equal(localNoTitulo('Consultor Técnico Comercial - Recife/PE | Sumitomo'), 'PE');
+  assert.equal(localNoTitulo('Consultor Técnico (Vaga Remota em Teresina, Piauí)'), 'local');
+  assert.equal(localNoTitulo('Técnico Agrícola - Pelotas/RS'), 'RS');
+  // sem falso positivo em palavras maiúsculas comuns
+  assert.equal(localNoTitulo('ANALISTA SUPORTE BILINGUE JR N1'), null);
+  assert.equal(localNoTitulo('QA - SE LIGA NA VAGA'), null);
+  assert.equal(localNoTitulo('Analista de Testes | Cresol CSC (remoto)'), null);
+});
+
+test('localização: "remoto" com local de outro estado no título é descartado; RS e Pelotas passam', () => {
+  const r = filtroLocalizacao(vaga({ modelo: 'remoto', titulo: 'Consultor Técnico Comercial - Recife/PE' }), cfg);
+  assert.equal(r.aceita, false);
+  assert.match(r.motivo, /remoto só no anúncio: o título indica PE/);
+  assert.equal(filtroLocalizacao(vaga({ modelo: 'remoto', titulo: 'Consultor Técnico (Vaga Remota em Teresina)' }), cfg).aceita, false);
+  assert.equal(filtroLocalizacao(vaga({ modelo: 'remoto', titulo: 'Técnico de Campo - RS' }), cfg).aceita, true);
+  assert.equal(filtroLocalizacao(vaga({ modelo: 'remoto', titulo: 'Consultor (sede em Pelotas)' }), cfg).aceita, true);
+});

@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { carregarConfig, CAMINHOS, RAIZ } from './config.mjs';
 import { FONTES } from './fontes/index.mjs';
-import { filtroSenioridade, filtroLocalizacao } from './filtros.mjs';
+import { filtroAnuncioTeste, filtroIdade, filtroSenioridade, filtroLocalizacao } from './filtros.mjs';
 import { avaliarVaga } from './nota.mjs';
 import {
   lerStore, gravarStore, separarNovas, chaveVaga, linhaPipeline, anexarPipeline, anexarTracker,
@@ -38,6 +38,22 @@ export function carregarCvs(cfg, raiz = RAIZ) {
 }
 
 /**
+ * Filtros eliminatórios, nesta ordem. Devolve o motivo do descarte ou null.
+ * O motivo começa pela categoria (teste, idade, senioridade, localização).
+ */
+export function motivoDescarte(vaga, cfg, hoje) {
+  const t = filtroAnuncioTeste(vaga, cfg);
+  if (t.descartar) return `teste: ${t.motivo}`;
+  const i = filtroIdade(vaga, cfg, hoje);
+  if (i.descartar) return `idade: ${i.motivo}`;
+  const s = filtroSenioridade(vaga.titulo, cfg);
+  if (s.descartar) return `senioridade: ${s.termo}`;
+  const l = filtroLocalizacao(vaga, cfg);
+  if (!l.aceita) return `localização: ${l.motivo}`;
+  return null;
+}
+
+/**
  * Executa uma varredura completa. Tudo injetável para o teste de ponta a ponta.
  */
 export async function executarVarredura({
@@ -63,16 +79,8 @@ export async function executarVarredura({
   const avaliadasAgora = [];
   for (const vaga of novas) {
     const chave = chaveVaga(vaga);
-    const sen = filtroSenioridade(vaga.titulo, cfg);
-    if (sen.descartar) {
-      const motivo = `senioridade (${sen.termo})`;
-      store.vagas[chave] = { status: 'descartada', motivo, vistaEm: hoje, titulo: vaga.titulo, empresa: vaga.empresa };
-      execucao.descartadas.push({ motivo, vaga });
-      continue;
-    }
-    const loc = filtroLocalizacao(vaga, cfg);
-    if (!loc.aceita) {
-      const motivo = `localização: ${loc.motivo}`;
+    const motivo = motivoDescarte(vaga, cfg, hoje);
+    if (motivo) {
       store.vagas[chave] = { status: 'descartada', motivo, vistaEm: hoje, titulo: vaga.titulo, empresa: vaga.empresa };
       execucao.descartadas.push({ motivo, vaga });
       continue;
