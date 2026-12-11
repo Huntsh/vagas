@@ -101,11 +101,11 @@ frentes:
       - testes exploratorios
       - testes de performance
       - testes manuais
-      - testes de regressao
+      - testes de regressao|regressao
       - automacao
       - analise de requisitos
       - scrum
-      - agile
+      - agile|agil
       - kanban
       - aws
       - power bi
@@ -161,15 +161,15 @@ frentes:
     competencias:
       - implantacao
       - suporte
-      - treinamento
+      - treinamento|treinamentos
       - software
       - sistema
       - atendimento
       - relacionamento
       - customer success
-      - produtor rural
+      - produtor rural|produtores rurais|proprietarios rurais
       - campo
-      - visitas tecnicas
+      - visitas tecnicas|visitas
       - agricultura de precisao
       - georreferenciamento
       - levantamento de dados
@@ -182,13 +182,11 @@ frentes:
       - erp
       - crm
       - gps
-      - drone
+      - drone|drones
       - qgis
       - geoprocessamento
       - agronomia
       - tecnico em agropecuaria
-      - cnh
-      - viagens
 
   agricola:
     nome: Técnico agrícola (campo)
@@ -223,13 +221,13 @@ frentes:
       - tecnico em agropecuaria
       - tecnico agricola
       - assistencia tecnica
-      - visitas tecnicas
-      - vistoria
-      - inspecao
-      - laudo
-      - relatorios
+      - visitas tecnicas|visitas
+      - vistoria|vistorias
+      - inspecao|inspetor
+      - laudo|laudos
+      - relatorios|relatorio
       - levantamento de dados
-      - produtor rural
+      - produtor rural|produtores rurais|proprietarios rurais
       - campo
       - logistica
       - planejamento de rotas
@@ -248,5 +246,3 @@ frentes:
       - receituario
       - pecuaria
       - crt
-      - cnh
-      - viagens
