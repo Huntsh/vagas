@@ -319,3 +319,9 @@ web/out/
 # Regenerate with `npm run harvest:buildlist`.
 buildlist-*.yml
 buildlist-*.yml.progress.json
+
+# ── career-ops-br (adaptação Brasil) ─────────────────────────────────────────
+# CVs base reais e configuração pessoal: só os arquivos *.example ficam no git.
+/cv-*.md
+!/cv-*.example.md
+config/busca.yml
