@@ -199,3 +199,8 @@ test('painel: colar lista inválida, sem título ou de outra origem é recusado'
   assert.equal((await req({ metodo: 'POST', caminho: '/api/colar', origem: o, corpo: JSON.stringify({ modo: 'x' }) })).status, 400);
   assert.equal((await req({ metodo: 'POST', caminho: '/api/colar', origem: 'http://evil.example', corpo: JSON.stringify({ modo: 'lista', texto: 'a | b | c' }) })).status, 403);
 });
+
+test('celular: rotas desligadas sem o modo celular', async () => {
+  const r = await req({ caminho: '/api/celular/ping', host: 'qualquer:1' });
+  assert.equal(r.status, 404);
+});

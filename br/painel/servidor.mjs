@@ -18,6 +18,7 @@ import { prepararCandidatura } from '../candidatura.mjs';
 import { gravarKit } from '../candidatura-arquivo.mjs';
 import { gerarPerfilGupy, lerCvsBase } from '../perfil-gupy.mjs';
 import { lerListaColada, vagaColada, registrarColadas } from '../colado.mjs';
+import { codigoPareamento, codigoConfere, enderecosLocais, sincronizar } from './celular.mjs';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const PUBLICO = join(AQUI, 'public');
@@ -168,12 +169,39 @@ export function criarPainel({
   obterCvs = (cfg) => carregarCvs(cfg),
   obterCvsBase = (cfg) => lerCvsBase(cfg),
   varrer = executarVarredura,
+  celular = null, // { codigo } liga as rotas /api/celular/* (modo celular)
 } = {}) {
   let varrendo = false;
+  let falhasCodigo = 0;
+  let bloqueadoAte = 0;
 
   const servidor = createServer(async (req, res) => {
     try {
       const porta = servidor.address()?.port;
+
+      // Rotas do app do celular: chegam pela rede local (outro Host), então a
+      // proteção é o código de pareamento, não o Host. Só existem no modo celular.
+      if (req.url.startsWith('/api/celular/')) {
+        if (!celular) throw new ErroHttp(404, 'modo celular desligado; rode npm run painel -- --celular');
+        if (Date.now() < bloqueadoAte) throw new ErroHttp(429, 'muitas tentativas com código errado; espere um minuto');
+        if (!codigoConfere(req.headers.authorization, celular.codigo)) {
+          if (++falhasCodigo >= 5) { bloqueadoAte = Date.now() + 60_000; falhasCodigo = 0; }
+          throw new ErroHttp(401, 'código de pareamento inválido');
+        }
+        falhasCodigo = 0;
+        const caminho = req.url.split('?')[0];
+        if (req.method === 'GET' && caminho === '/api/celular/ping') {
+          enviarJson(res, 200, { ok: true, nome: 'career-ops-br' });
+          return;
+        }
+        if (req.method === 'POST' && caminho === '/api/celular/sincronizar') {
+          const corpo = await lerCorpoJson(req, 30_000_000);
+          enviarJson(res, 200, sincronizar({ caminhos, corpo, mudarStatus: (chave, st) => mudarStatus({ caminhos }, chave, st) }));
+          return;
+        }
+        throw new ErroHttp(404, 'rota do celular não encontrada');
+      }
+
       const hostsOk = new Set([`127.0.0.1:${porta}`, `localhost:${porta}`]);
       if (!hostsOk.has(req.headers.host || '')) throw new ErroHttp(421, 'host não permitido');
 
@@ -304,9 +332,20 @@ export function criarPainel({
 
 if (isMainModule(import.meta.url)) {
   const porta = Number(process.env.PAINEL_PORTA) || 4321;
-  const servidor = criarPainel();
-  servidor.listen(porta, '127.0.0.1', () => {
+  const modoCelular = process.argv.includes('--celular');
+  const celular = modoCelular ? { codigo: codigoPareamento(join(CAMINHOS.dados, 'celular.json')) } : null;
+  const servidor = criarPainel({ celular });
+  servidor.listen(porta, modoCelular ? '0.0.0.0' : '127.0.0.1', () => {
     console.log(`◆ Painel career-ops-br no ar: http://127.0.0.1:${porta}`);
-    console.log('  (só acessível deste computador · Ctrl+C para encerrar)');
+    if (!modoCelular) {
+      console.log('  (só acessível deste computador · Ctrl+C para encerrar)');
+      return;
+    }
+    console.log('');
+    console.log('📱 Modo celular ligado. No app Vagas → Ajustes → Sincronizar com o PC:');
+    for (const ip of enderecosLocais()) console.log(`   endereço: http://${ip}:${porta}`);
+    console.log(`   código:   ${celular.codigo}`);
+    console.log('   (a página do painel continua só neste PC; o celular só acessa a sincronização)');
+    console.log('   Se o Windows perguntar, permita o Node.js apenas em redes PRIVADAS.');
   });
 }
