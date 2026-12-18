@@ -325,3 +325,4 @@ buildlist-*.yml.progress.json
 /cv-*.md
 !/cv-*.example.md
 config/busca.yml
+app-vagas/AGENTS.md
